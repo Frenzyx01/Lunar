@@ -17,9 +17,11 @@ end
 __lunar_modules["config"] = function()
 --!strict
 --[[
-    LUNAR | Rob Rush - Safe Edition
-    src/config.luau - Zero-ban read-only Camera Aimbot & Drawing ESP configuration
+    LUNAR | Rob Rush - Premium
+    src/config.luau - Complete configuration state, themes, whitelist, and serialization
 ]]
+
+local HttpService = game:GetService("HttpService")
 
 local Config = {}
 
@@ -84,28 +86,68 @@ function Config.CreateDefaultState()
         },
 
         Aim = {
-            CameraAimbot = true,
-            SnapOnShoot = true,
-            AlwaysLock = false,
-            AimPart = "Head", -- "Head", "Smart", "Chest"
-            CameraFOV = 240,
-            CameraSmoothing = 0, -- Instant sticky lock like Westbound
-            CameraPrediction = 0.03,
-            CameraMaxDistance = 350,
-            CameraKeybind = "MouseButton2",
-            CameraHoldMode = true,
+            -- Silent Aim (Sadece Kafa)
+            SilentAim = true,
+            AimPart = "Head", -- "Head", "Smart", "Chest", "Random"
+            SilentFOV = 0, -- 0 = Tüm Ekran (Yere sıksan bile kafaya gider)
+            SilentPrediction = 0.03,
+            ShowFOVCircle = true,
+            TargetMarker = true,
             VisibleOnly = false,
             StandingTargetsFirst = true,
             TargetPlayers = true,
             TargetNPCs = true,
+            TargetCivilians = true,
+
+            -- Kafa Hitbox Büyütme (Her Executor'da Çalışır)
+            HeadHitboxExpander = true,
+            HeadHitboxSize = 7.5,
+            HeadHitboxTransparency = 0.75,
+
+            -- Auto Shoot
+            AutoShoot = false,
+            AutoShootRoles = "Auto",
+            AutoShootMaxDistance = 300,
+            AutoShootUseFOV = true,
+            AutoShootKeybind = "None",
+
+            -- Triggerbot
+            Triggerbot = false,
+            TriggerbotUseAimbotFOV = false,
+            TriggerbotWallCheck = true,
+            TriggerbotTeamCheck = true,
+            TriggerbotHitPart = "Head",
+            TriggerbotReactionTime = 0.05,
+            TriggerbotClickDelay = 0.1,
+
+            -- Camera Aimbot (Oto Kafa Kilidi)
+            CameraAimbot = true,
+            SnapOnShoot = true, -- Sol tıkla ateş ederken anında kafaya kilitler
+            AlwaysLock = false, -- Mobil için tuşsuz sürekli kilitlenme
+            CameraFOV = 240,
+            CameraSmoothing = 0,
+            CameraPrediction = 0.03,
+            CameraMaxStep = 500,
+            CameraMaxDistance = 350, -- 0 = Sınırsız
+            CameraKeybind = "MouseButton2",
+            CameraHoldMode = true,
+            CameraTargetRoles = "All",
             IgnoreDowned = true,
-            ShowFOVCircle = true,
-            TargetMarker = true,
-            SilentFOV = 240,
-            SilentAim = false,
+
+            -- Gun Mods
+            NoRecoil = true,
+            NoCameraShake = true,
+            NoSpread = true,
+            RapidFire = true,
+            RapidFireMultiplier = 3,
+            BulletSpeedBoost = false,
+            BulletSpeedMultiplier = 2.5,
+            FullAutoAllGuns = false,
+            InstantReload = false,
         },
 
         Visuals = {
+            -- ESP
             Box = true,
             BoxFill = false,
             FillTransparency = 0.8,
@@ -115,17 +157,22 @@ function Config.CreateDefaultState()
             Distance = true,
             RoleTag = false,
             WeaponIcon = true,
-            Chams = false,
+            WeaponName = false,
             Skeleton = false,
             HeadDot = false,
+            Snaplines = false,
+            SnaplineOrigin = "Bottom", -- "Bottom", "Center", "Top"
             OffScreenArrows = false,
-            MaxDistance = 1200,
-            TextSize = 13,
-            ShowPlayers = true,
-            ShowNPCs = true,
+            ArrowRadius = 220,
+            TeamRoleColors = true,
+            TeamFilter = "All", -- "All", "Enemies", "Police", "Criminals", "Civilians"
+            Chams = true,
+            ChamsOutline = true,
+            MaxDistance = 0, -- 0 = inf
 
+            -- FOV Rings
             FOVRingEnabled = true,
-            FOVRingShape = "Circle",
+            FOVRingShape = "Circle", -- "Circle", "Hexagon", "Square"
             FOVRingSpin = false,
             FOVRingSpinSpeed = 45,
             FOVRingThickness = 2,
@@ -133,6 +180,7 @@ function Config.CreateDefaultState()
             FOVRingOutlineThickness = 2,
             FOVRingRotation = 0,
 
+            -- Bullet Tracers
             BulletTracers = false,
             TracerDuration = 1.5,
             TracerThickness = 2,
@@ -140,10 +188,12 @@ function Config.CreateDefaultState()
             TracerGlow = 0,
             TracerColor = Color3.fromRGB(250, 204, 21),
 
+            -- Self Chams
             SelfChams = false,
             SelfChamsColor = Color3.fromRGB(59, 130, 246),
             SelfChamsTransparency = 0.35,
 
+            -- ESP Colors
             BoxColor = Color3.fromRGB(255, 255, 255),
             NameColor = Color3.fromRGB(255, 255, 255),
             SkeletonColor = Color3.fromRGB(255, 255, 255),
@@ -158,31 +208,121 @@ function Config.CreateDefaultState()
             VisibleAlpha = 0.55,
             HiddenAlpha = 0.65,
 
+            -- FOV Colors
             FOVPreset = "Pink",
             OverlayColor1 = Color3.fromRGB(236, 72, 153),
             OverlayColor2 = Color3.fromRGB(168, 85, 247),
 
+            -- Hit Sound
             HitSound = false,
             HitSoundName = "Default",
             HitSoundVolume = 0.5,
             CustomHitSoundId = "",
 
+            -- Radar
             RadarEnabled = false,
-            RadarPosition = "Top Left",
-            RadarSize = 180,
+            RadarPosition = "Top Left", -- "Top Left", "Top Right", "Bottom Left", "Bottom Right"
+            RadarSize = 200,
             RadarRange = 500,
             RadarBackground = 0.55,
             RadarBlipSize = 7,
         },
 
+        Player = {
+            WalkSpeedEnabled = false,
+            ExtraSpeed = 0,
+            InfiniteJump = true,
+            AntiRagdoll = true,
+            AutoHeal = false,
+            AutoHealThreshold = 70,
+            AutoBreakFree = true,
+            FlyEnabled = false,
+            FlySpeed = 55,
+            SpinbotEnabled = false,
+            SpinSpeed = 1175,
+            NoClipEnabled = false,
+        },
+
+        Vehicles = {
+            SpeedBoost = false,
+            ExtraSpeed = 5,
+            BetterCarHandling = false,
+            CarSpeedMult = 1.6,
+            CarGripMult = 1.8,
+            FastReverse = false,
+            SafeCarExit = false,
+
+            PaintMyCar = true,
+            Coverage = "Body", -- "Body", "All"
+            Style = "Neon", -- "Neon", "SmoothPlastic", "ForceField"
+            CarColor = Color3.fromRGB(45, 212, 191),
+            GlowIntensity = 2,
+            Transparency = 0,
+            Reflectance = 0,
+        },
+
+        World = {
+            Fullbright = true,
+            NoFog = true,
+            InstantPrompt = true,
+            PostEffectsEnabled = false,
+            ColorCorrection = false,
+            Bloom = false,
+            MotionBlur = false,
+            CCBrightness = -0.04,
+            CCContrast = 0,
+            CCSaturation = 0,
+            BloomIntensity = 0.8,
+            BloomSize = 24,
+            BloomThreshold = 0.9,
+            BlurAmount = 12,
+            PotatoGraphics = false,
+
+            Ambient = Color3.fromRGB(185, 28, 28),
+            OutdoorAmbient = Color3.fromRGB(128, 128, 128),
+            FogColor = Color3.fromRGB(128, 128, 128),
+            CCTint = Color3.fromRGB(127, 29, 29),
+            OverrideLightingColors = false,
+        },
+
+        Extra = {
+            LootESPEnabled = false,
+            LootMaxDistance = 25,
+            LootMinPrice = 0,
+
+            AvatarSkin = "None", -- User-provided / local character preset
+            UseAvatarSkin = false,
+            LimbY = 100,
+
+            LiveInventoryPanel = false,
+            PanelShows = "Carried", -- "Carried", "All"
+            CursorRadius = 120,
+            KeepLastTarget = true,
+            KeepLastSeconds = 5,
+
+            RainbowGuns = true,
+            RainbowStyle = "Pulse", -- "Pulse", "Cycle"
+            RainbowSpeed = 1,
+            RainbowSaturation = 0.85,
+            RainbowBrightness = 1,
+            RainbowNeonMaterial = true,
+            RainbowAura = true,
+
+            RainbowCharacter = true,
+            RainbowCharStyle = "Cycle", -- "Cycle", "Pulse"
+            RainbowCharSpeed = 1.2,
+            RainbowCharNeon = true,
+            RainbowCharAura = true,
+        },
+
         Whitelist = {
             Active = true,
-            Players = {},
+            Players = {}, -- map: [username] = true
         },
 
         Settings = {
-            Language = "TR",
-            FontFace = "Gotham",
+            Language = "TR", -- "TR", "EN"
+            FontFace = "Gotham", -- "Fantasy", "Gotham", "Code", "Ubuntu"
             BackgroundImage = "",
             ThemeName = "Hot Pink Void",
             AutoSave = false,
@@ -191,6 +331,121 @@ function Config.CreateDefaultState()
             CustomThemes = {},
         },
     }
+end
+
+local function serializeValue(v: any): any
+    if typeof(v) == "Color3" then
+        return {
+            __type = "Color3",
+            r = math.round(v.R * 255),
+            g = math.round(v.G * 255),
+            b = math.round(v.B * 255),
+        }
+    elseif type(v) == "table" then
+        local out = {}
+        for k, val in pairs(v) do
+            out[k] = serializeValue(val)
+        end
+        return out
+    end
+    return v
+end
+
+local function deserializeValue(v: any): any
+    if type(v) == "table" then
+        if v.__type == "Color3" then
+            return Color3.fromRGB(v.r or 255, v.g or 255, v.b or 255)
+        end
+        local out = {}
+        for k, val in pairs(v) do
+            out[k] = deserializeValue(val)
+        end
+        return out
+    end
+    return v
+end
+
+local function deepMerge(dst: table, src: table)
+    for k, v in pairs(src) do
+        if type(v) == "table" and type(dst[k]) == "table" and not v.__type then
+            deepMerge(dst[k], v)
+        else
+            dst[k] = v
+        end
+    end
+end
+
+function Config.ExportJSON(state: table): string
+    local payload = serializeValue({
+        Aim = state.Aim,
+        Visuals = state.Visuals,
+        Player = state.Player,
+        Vehicles = state.Vehicles,
+        World = state.World,
+        Extra = state.Extra,
+        Whitelist = state.Whitelist,
+        Settings = {
+            FontFace = state.Settings.FontFace,
+            ThemeName = state.Settings.ThemeName,
+        },
+    })
+    return HttpService:JSONEncode(payload)
+end
+
+function Config.ImportJSON(state: table, jsonStr: string): (boolean, string?)
+    local ok, decoded = pcall(function()
+        return HttpService:JSONDecode(jsonStr)
+    end)
+    if not ok or type(decoded) ~= "table" then
+        return false, "Invalid config JSON"
+    end
+    local restored = deserializeValue(decoded)
+    deepMerge(state, restored)
+    return true, nil
+end
+
+local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+function Config.Base64Encode(data: string): string
+    return ((data:gsub(".", function(x)
+        local r, b = "", x:byte()
+        for i = 8, 1, -1 do
+            r = r .. (b % 2 ^ i - b % 2 ^ (i - 1) > 0 and "1" or "0")
+        end
+        return r
+    end) .. "0000"):gsub("%d%d%d?%d?%d?%d?", function(x)
+        if #x < 6 then
+            return ""
+        end
+        local c = 0
+        for i = 1, 6 do
+            c = c + (x:sub(i, i) == "1" and 2 ^ (6 - i) or 0)
+        end
+        return B64:sub(c + 1, c + 1)
+    end) .. ({ "", "==", "=" })[#data % 3 + 1])
+end
+
+function Config.Base64Decode(data: string): string
+    data = data:gsub("[^" .. B64 .. "=]", "")
+    return (data:gsub(".", function(x)
+        if x == "=" then
+            return ""
+        end
+        local r, f = "", (B64:find(x) - 1)
+        for i = 6, 1, -1 do
+            r = r .. (f % 2 ^ i - f % 2 ^ (i - 1) > 0 and "1" or "0")
+        end
+        return r
+    end):gsub("%d%d%d?%d?%d?%d?%d?%d?", function(x)
+        if #x ~= 8 then
+            return ""
+        end
+        local c = 0
+        for i = 1, 8 do
+            c = c + (x:sub(i, i) == "1" and 2 ^ (8 - i) or 0)
+        end
+        return string.char(c)
+    end))
 end
 
 return Config
@@ -2114,10 +2369,11 @@ end
 __lunar_modules["features_combat"] = function()
 --!strict
 --[[
-    LUNAR | Rob Rush - Safe Edition
-    src/features_combat.luau - Pure read-only Camera Aimbot (zero hooks, zero hitbox edits, zero gun table edits)
+    LUNAR | Rob Rush - Premium
+    src/features_combat.luau - Silent Aim, Camera Aimbot, Triggerbot, Auto Shoot, Gun Mods
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -2147,172 +2403,398 @@ local function isKeyActive(keyName: string): boolean
     return false
 end
 
-local function isVisible(origin: Vector3, targetPart: BasePart, ignoreModel: Model): boolean
-    local dir = targetPart.Position - origin
-    local rp = RaycastParams.new()
-    rp.FilterType = Enum.RaycastFilterType.Exclude
-    local ignoreList: { Instance } = {}
-    if LocalPlayer and LocalPlayer.Character then
+local function isLineOfSightClear(origin: Vector3, targetPart: BasePart, targetModel: Model): boolean
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    local ignoreList = { targetModel }
+    if LocalPlayer.Character then
         table.insert(ignoreList, LocalPlayer.Character)
     end
-    rp.FilterDescendantsInstances = ignoreList
-    local result = Workspace:Raycast(origin, dir, rp)
-    if not result then
-        return true
-    end
-    return result.Instance:IsDescendantOf(ignoreModel)
+    params.FilterDescendantsInstances = ignoreList
+    params.IgnoreWater = true
+
+    local res = Workspace:Raycast(origin, targetPart.Position - origin, params)
+    return res == nil
 end
 
-function Combat.Init(state: any, connections: { RBXScriptConnection })
-    local lockedCamModel: Model? = nil
-    local camHoldActive = false
+local function shouldTargetPlayer(player: Player, state: table, roleFilter: string?): boolean
+    if player == LocalPlayer then
+        return false
+    end
+    if state.Whitelist.Active and state.Whitelist.Players[player.Name] then
+        return false
+    end
+    local role = Resolver.GetPlayerRole(player)
+    if not state.Aim.TargetCivilians and string.find(role, "CIVILIAN") then
+        return false
+    end
+    if roleFilter and roleFilter ~= "All" and roleFilter ~= "Auto" then
+        if not string.find(string.lower(roleFilter), string.lower(role)) then
+            return false
+        end
+    end
+    return true
+end
 
-    local targetMarker: any = nil
-    if Resolver.Caps.HasDrawing then
-        local ok, m = pcall(Drawing.new, "Circle")
-        if ok and m then
-            m.Visible = false
-            m.Thickness = 2
-            m.NumSides = 24
-            m.Radius = 7
-            m.Filled = false
-            m.Color = Color3.fromRGB(236, 72, 153)
-            targetMarker = m
+function Combat.FindBestTarget(state: table, fovRadius: number, maxDist: number, visibleOnly: boolean, aimPartPref: string, roleFilter: string?): (BasePart?, Model?, Vector2?)
+    local camera = Workspace.CurrentCamera
+    if not camera then
+        return nil, nil, nil
+    end
+
+    local vp = camera.ViewportSize
+    local center = Vector2.new(vp.X * 0.5, vp.Y * 0.5)
+    local bestPart: BasePart? = nil
+    local bestModel: Model? = nil
+    local bestScreen: Vector2? = nil
+    local bestScore = math.huge
+
+    local function evaluateModel(model: Model, isPlayer: boolean, playerObj: Player?)
+        if not model or model == LocalPlayer.Character then
+            return
+        end
+        if isPlayer and playerObj and not shouldTargetPlayer(playerObj, state, roleFilter) then
+            return
+        end
+        if state.Aim.IgnoreDowned and Resolver.IsDowned(model) then
+            return
+        end
+        local hum, root, _ = Resolver.GetCharacterParts(model)
+        if not hum or hum.Health <= 0 or not root then
+            return
+        end
+
+        local dist = (root.Position - camera.CFrame.Position).Magnitude
+        if maxDist > 0 and dist > maxDist then
+            return
+        end
+
+        local part = Resolver.ResolveAimPart(model, aimPartPref, camera)
+        if not part then
+            return
+        end
+
+        local screenPos, onScreen = camera:WorldToViewportPoint(part.Position)
+        if not onScreen or screenPos.Z <= 0 then
+            return
+        end
+
+        local screenVec = Vector2.new(screenPos.X, screenPos.Y)
+        local fovDist = (screenVec - center).Magnitude
+        if fovRadius > 0 and fovDist > fovRadius then
+            return
+        end
+
+        if visibleOnly and not isLineOfSightClear(camera.CFrame.Position, part, model) then
+            return
+        end
+
+        local score = fovDist
+        if state.Aim.StandingTargetsFirst and hum.MoveDirection.Magnitude < 0.1 then
+            score = score * 0.75
+        end
+
+        if score < bestScore then
+            bestScore = score
+            bestPart = part
+            bestModel = model
+            bestScreen = screenVec
         end
     end
 
+    if state.Aim.TargetPlayers then
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player.Character then
+                evaluateModel(player.Character, true, player)
+            end
+        end
+    end
+
+    if state.Aim.TargetNPCs then
+        for _, inst in ipairs(Workspace:GetChildren()) do
+            if inst:IsA("Model") and not Players:GetPlayerFromCharacter(inst) then
+                if inst:FindFirstChildOfClass("Humanoid") then
+                    evaluateModel(inst, false, nil)
+                end
+            end
+        end
+    end
+
+    return bestPart, bestModel, bestScreen
+end
+
+function Combat.Init(state: table, connections: { RBXScriptConnection })
+    local currentSilentTarget: BasePart? = nil
+    local currentSilentScreen: Vector2? = nil
+    local lockedCamModel: Model? = nil
+    local lastTriggerTime = 0
+    local lastAutoShootTime = 0
+    local cameraToggleActive = false
+    local oldNamecall: any = nil
+    local oldIndex: any = nil
+    local headBackups: { [BasePart]: { Size: Vector3, Transparency: number, CanCollide: boolean, Massless: boolean } } = {}
+
+    local function restoreHeadHitboxes()
+        for headPart, orig in pairs(headBackups) do
+            if headPart and headPart.Parent then
+                pcall(function()
+                    headPart.Size = orig.Size
+                    headPart.Transparency = orig.Transparency
+                    headPart.CanCollide = orig.CanCollide
+                    headPart.Massless = orig.Massless
+                end)
+            end
+        end
+        table.clear(headBackups)
+    end
+
+    -- Target Marker Drawing
+    local targetMarker: any = nil
+    if Resolver.Caps.HasDrawing then
+        targetMarker = Drawing.new("Circle")
+        targetMarker.Radius = 6
+        targetMarker.Thickness = 2
+        targetMarker.NumSides = 24
+        targetMarker.Filled = false
+        targetMarker.Color = Color3.fromRGB(236, 72, 153)
+        targetMarker.Visible = false
+    end
+
+    -- Silent Aim Hooks
+    if Resolver.Caps.HasHookMetamethod and Resolver.Caps.HasCheckCaller then
+        local okHook = pcall(function()
+            oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+                local method = getnamecallmethod()
+                if state.Aim.SilentAim and not checkcaller() and currentSilentTarget then
+                    local args = { ... }
+                    if self == Workspace and method == "Raycast" and typeof(args[1]) == "Vector3" and typeof(args[2]) == "Vector3" then
+                        local origin = args[1]
+                        local dirMag = args[2].Magnitude
+                        local pred = state.Aim.SilentPrediction
+                        if pred <= 0 then
+                            pred = math.clamp((currentSilentTarget.Position - origin).Magnitude / 1000, 0.02, 0.14)
+                        end
+                        local vel = currentSilentTarget.AssemblyLinearVelocity
+                        local predictedPos = currentSilentTarget.Position + (vel * pred)
+                        args[2] = (predictedPos - origin).Unit * math.max(dirMag, (predictedPos - origin).Magnitude + 5)
+                        return oldNamecall(self, table.unpack(args))
+                    elseif self == Workspace and (method == "FindPartOnRay" or method == "FindPartOnRayWithIgnoreList" or method == "FindPartOnRayWithWhitelist") then
+                        local ray = args[1]
+                        if typeof(ray) == "Ray" then
+                        local origin = ray.Origin
+                        local pred = (state.Aim.SilentPrediction > 0) and state.Aim.SilentPrediction or 0.03
+                        local predictedPos = currentSilentTarget.Position + (currentSilentTarget.AssemblyLinearVelocity * pred)
+                        args[1] = Ray.new(origin, (predictedPos - origin).Unit * math.max(ray.Direction.Magnitude, 500))
+                        return oldNamecall(self, table.unpack(args))
+                    end
+                elseif self == Workspace.CurrentCamera and (method == "ScreenPointToRay" or method == "ViewportPointToRay") then
+                    local camPos = Workspace.CurrentCamera.CFrame.Position
+                    local pred = (state.Aim.SilentPrediction > 0) and state.Aim.SilentPrediction or 0.03
+                    local predictedPos = currentSilentTarget.Position + (currentSilentTarget.AssemblyLinearVelocity * pred)
+                    return Ray.new(camPos, (predictedPos - camPos).Unit)
+                end
+            end
+            return oldNamecall(self, ...)
+        end)
+
+        oldIndex = hookmetamethod(game, "__index", function(self, key)
+            if state.Aim.SilentAim and not checkcaller() and currentSilentTarget then
+                if typeof(self) == "Instance" and self:IsA("Mouse") then
+                    local pred = (state.Aim.SilentPrediction > 0) and state.Aim.SilentPrediction or 0.03
+                    local predictedPos = currentSilentTarget.Position + (currentSilentTarget.AssemblyLinearVelocity * pred)
+                    if key == "Hit" then
+                        return CFrame.new(predictedPos)
+                    elseif key == "Target" then
+                        return currentSilentTarget
+                    elseif key == "UnitRay" then
+                        local origin = Workspace.CurrentCamera and Workspace.CurrentCamera.CFrame.Position or predictedPos
+                        return Ray.new(origin, (predictedPos - origin).Unit)
+                    end
+                end
+            end
+            return oldIndex(self, key)
+        end)
+        end)
+        if not okHook then
+            oldNamecall = nil
+            oldIndex = nil
+        end
+    end
+
+    -- Camera Aimbot toggle mode listener
     table.insert(connections, UserInputService.InputBegan:Connect(function(input, gp)
         if gp then return end
-        local keyName = state.Aim.CameraKeybind
-        local matched = (keyName == "MouseButton2" and input.UserInputType == Enum.UserInputType.MouseButton2)
-            or (keyName == "MouseButton1" and input.UserInputType == Enum.UserInputType.MouseButton1)
-            or (input.KeyCode ~= Enum.KeyCode.Unknown and input.KeyCode.Name == keyName)
-        if matched and not state.Aim.CameraHoldMode then
-            camHoldActive = not camHoldActive
-            if not camHoldActive then
-                lockedCamModel = nil
+        if not state.Aim.CameraHoldMode and state.Aim.CameraKeybind ~= "None" then
+            if input.KeyCode.Name == state.Aim.CameraKeybind or input.UserInputType.Name == state.Aim.CameraKeybind then
+                cameraToggleActive = not cameraToggleActive
             end
         end
     end))
 
-    local function findBestTarget(camera: Camera, fovRadius: number): (BasePart?, Model?)
-        local screenCenter = Vector2.new(camera.ViewportSize.X * 0.5, camera.ViewportSize.Y * 0.5)
-        local mousePos = UserInputService:GetMouseLocation()
-        local refPoint = (fovRadius > 0) and mousePos or screenCenter
-        local maxDist = tonumber(state.Aim.CameraMaxDistance) or 400
-        if maxDist <= 0 then maxDist = math.huge end
-
-        local bestPart: BasePart? = nil
-        local bestModel: Model? = nil
-        local bestScore = math.huge
-
-        local candidates: { Model } = {}
-        if state.Aim.TargetPlayers then
-            for _, p in ipairs(Players:GetPlayers()) do
-                if p ~= LocalPlayer and p.Character then
-                    if not (state.Whitelist.Active and state.Whitelist.Players[p.Name]) then
-                        table.insert(candidates, p.Character)
-                    end
-                end
-            end
-        end
-        if state.Aim.TargetNPCs then
-            for _, npc in ipairs(Resolver.GetNPCTargets()) do
-                table.insert(candidates, npc)
-            end
-        end
-
-        for _, model in ipairs(candidates) do
-            local hum, root = Resolver.GetCharacterParts(model)
-            if hum and root and hum.Health > 0 then
-                if not (state.Aim.IgnoreDowned and Resolver.IsDowned(model)) then
-                    local worldDist = (root.Position - camera.CFrame.Position).Magnitude
-                    if worldDist <= maxDist then
-                        local part = Resolver.ResolveAimPart(model, state.Aim.AimPart, camera)
-                        if part then
-                            local sp, onScreen = camera:WorldToViewportPoint(part.Position)
-                            if onScreen and sp.Z > 0 then
-                                local d = (Vector2.new(sp.X, sp.Y) - refPoint).Magnitude
-                                local limit = (fovRadius > 0) and fovRadius or math.huge
-                                if d < limit then
-                                    local speed = root.AssemblyLinearVelocity.Magnitude
-                                    local score = d
-                                    if state.Aim.StandingTargetsFirst and speed < 2.0 then
-                                        score = d * 0.65
-                                    end
-                                    if score < bestScore then
-                                        if not state.Aim.VisibleOnly or isVisible(camera.CFrame.Position, part, model) then
-                                            bestScore = score
-                                            bestPart = part
-                                            bestModel = model
-                                        end
-                                    end
-                                end
-                            end
-                        end
-                    end
-                end
-            end
-        end
-
-        return bestPart, bestModel
-    end
-
-    RunService:BindToRenderStep("LunarRobRushAim", Enum.RenderPriority.Camera.Value + 5, function()
+    -- Main Combat Loop
+    table.insert(connections, RunService.RenderStepped:Connect(function(dt)
         local camera = Workspace.CurrentCamera
-        if not camera then return end
+        if not camera then
+            return
+        end
 
-        state.Aim.SilentFOV = state.Aim.CameraFOV
+        -- 1. Silent Aim target update
+        if state.Aim.SilentAim then
+            local part, _, screenVec = Combat.FindBestTarget(
+                state,
+                state.Aim.SilentFOV,
+                state.Aim.CameraMaxDistance,
+                state.Aim.VisibleOnly,
+                state.Aim.AimPart,
+                nil
+            )
+            currentSilentTarget = part
+            currentSilentScreen = screenVec
+        else
+            currentSilentTarget = nil
+            currentSilentScreen = nil
+        end
 
-        -- Update target marker
         if targetMarker then
-            local mp, _ = findBestTarget(camera, state.Aim.CameraFOV)
-            if state.Aim.TargetMarker and mp then
-                local sp, vis = camera:WorldToViewportPoint(mp.Position)
-                if vis and sp.Z > 0 then
-                    targetMarker.Position = Vector2.new(sp.X, sp.Y)
-                    targetMarker.Visible = true
-                else
-                    targetMarker.Visible = false
-                end
+            if state.Aim.SilentAim and state.Aim.TargetMarker and currentSilentScreen then
+                local insetY = GuiService:GetGuiInset().Y
+                targetMarker.Position = Vector2.new(currentSilentScreen.X, currentSilentScreen.Y + insetY)
+                targetMarker.Visible = true
             else
                 targetMarker.Visible = false
             end
         end
 
-        if not state.Aim.CameraAimbot then
-            lockedCamModel = nil
-            return
+        -- 1.5. Head Hitbox Expander (Sadece Kafa - Her Executor'da Çalışır)
+        if state.Aim.HeadHitboxExpander then
+            local sz = state.Aim.HeadHitboxSize
+            local tr = state.Aim.HeadHitboxTransparency
+            for _, player in ipairs(Players:GetPlayers()) do
+                if shouldTargetPlayer(player, state, nil) and player.Character then
+                    local char = player.Character
+                    local hum, _, head = Resolver.GetCharacterParts(char)
+                    if hum and hum.Health > 0 and head and (not state.Aim.IgnoreDowned or not Resolver.IsDowned(char)) then
+                        if not headBackups[head] then
+                            headBackups[head] = {
+                                Size = head.Size,
+                                Transparency = head.Transparency,
+                                CanCollide = head.CanCollide,
+                                Massless = head.Massless,
+                            }
+                        end
+                        head.Size = Vector3.new(sz, sz, sz)
+                        head.Transparency = tr
+                        head.CanCollide = false
+                        head.Massless = true
+                    elseif head and headBackups[head] then
+                        local orig = headBackups[head]
+                        head.Size = orig.Size
+                        head.Transparency = orig.Transparency
+                        head.CanCollide = orig.CanCollide
+                        head.Massless = orig.Massless
+                        headBackups[head] = nil
+                    end
+                end
+            end
+        elseif next(headBackups) ~= nil then
+            restoreHeadHitboxes()
         end
 
-        local shootSnap = state.Aim.SnapOnShoot and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
-        local active = state.Aim.AlwaysLock
-            or shootSnap
-            or (state.Aim.CameraHoldMode and isKeyActive(state.Aim.CameraKeybind))
-            or ((not state.Aim.CameraHoldMode) and camHoldActive)
+        -- Camera Aimbot aşağıda BindToRenderStep (Camera.Value + 1) ile çalışır (sıfır titreşim)
 
-        if not active then
+        -- 3. Triggerbot
+        if state.Aim.Triggerbot and Resolver.Caps.HasMouse1 then
+            local now = os.clock()
+            if now - lastTriggerTime >= (state.Aim.TriggerbotReactionTime + state.Aim.TriggerbotClickDelay) then
+                local fov = state.Aim.TriggerbotUseAimbotFOV and state.Aim.CameraFOV or 22
+                local tPart = Combat.FindBestTarget(
+                    state,
+                    fov,
+                    500,
+                    state.Aim.TriggerbotWallCheck,
+                    state.Aim.TriggerbotHitPart,
+                    nil
+                )
+                if tPart then
+                    lastTriggerTime = now
+                    task.spawn(function()
+                        pcall(mouse1press)
+                        task.wait(0.03)
+                        pcall(mouse1release)
+                    end)
+                end
+            end
+        end
+
+        -- 4. Auto Shoot
+        if state.Aim.AutoShoot and Resolver.Caps.HasMouse1 then
+            local keyOk = (state.Aim.AutoShootKeybind == "None") or isKeyActive(state.Aim.AutoShootKeybind)
+            if keyOk then
+                local now = os.clock()
+                if now - lastAutoShootTime >= 0.09 then
+                    local fov = state.Aim.AutoShootUseFOV and state.Aim.SilentFOV or 0
+                    local aPart = Combat.FindBestTarget(
+                        state,
+                        fov,
+                        state.Aim.AutoShootMaxDistance,
+                        true,
+                        state.Aim.AimPart,
+                        state.Aim.AutoShootRoles
+                    )
+                    if aPart then
+                        lastAutoShootTime = now
+                        task.spawn(function()
+                            pcall(mouse1press)
+                            task.wait(0.03)
+                            pcall(mouse1release)
+                        end)
+                    end
+                end
+            end
+        end
+    end))
+
+    -- Camera Aimbot: Roblox kamera güncellemesinden hemen sonra çalışır + Sticky Target Lock
+    pcall(function() RunService:UnbindFromRenderStep("LunarCameraAim") end)
+    RunService:BindToRenderStep("LunarCameraAim", Enum.RenderPriority.Camera.Value + 1, function()
+        local camera = Workspace.CurrentCamera
+        if not camera then return end
+
+        local shootSnap = state.Aim.SnapOnShoot and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
+        local keyAim = (state.Aim.CameraHoldMode and isKeyActive(state.Aim.CameraKeybind))
+            or (not state.Aim.CameraHoldMode and cameraToggleActive)
+        local camActive = state.Aim.CameraAimbot and (state.Aim.AlwaysLock or shootSnap or keyAim)
+
+        if not camActive then
             lockedCamModel = nil
             return
         end
 
         local camTarget: BasePart? = nil
         if lockedCamModel and lockedCamModel.Parent then
-            local hum, root = Resolver.GetCharacterParts(lockedCamModel)
-            local maxDist = tonumber(state.Aim.CameraMaxDistance) or 400
-            if maxDist <= 0 then maxDist = math.huge end
-            if hum and root and hum.Health > 0 and (root.Position - camera.CFrame.Position).Magnitude <= maxDist then
-                if not (state.Aim.IgnoreDowned and Resolver.IsDowned(lockedCamModel)) then
-                    local cand = Resolver.ResolveAimPart(lockedCamModel, state.Aim.AimPart, camera)
-                    if cand and (not state.Aim.VisibleOnly or isVisible(camera.CFrame.Position, cand, lockedCamModel)) then
-                        camTarget = cand
+            local hum = lockedCamModel:FindFirstChildOfClass("Humanoid")
+            if hum and hum.Health > 0 and (not state.Aim.IgnoreDowned or not Resolver.IsDowned(lockedCamModel)) then
+                local head = Resolver.ResolveAimPart(lockedCamModel, "Head", camera)
+                if head then
+                    local dist = (head.Position - camera.CFrame.Position).Magnitude
+                    local inDist = (state.Aim.CameraMaxDistance <= 0) or (dist <= state.Aim.CameraMaxDistance)
+                    if inDist and (not state.Aim.VisibleOnly or isLineOfSightClear(camera.CFrame.Position, head, lockedCamModel)) then
+                        camTarget = head
                     end
                 end
             end
         end
 
         if not camTarget then
-            local foundPart, foundModel = findBestTarget(camera, state.Aim.CameraFOV)
+            lockedCamModel = nil
+            local foundPart, foundModel = Combat.FindBestTarget(
+                state,
+                state.Aim.CameraFOV,
+                state.Aim.CameraMaxDistance,
+                state.Aim.VisibleOnly,
+                "Head",
+                state.Aim.CameraTargetRoles
+            )
             camTarget = foundPart
             lockedCamModel = foundModel
         end
@@ -2329,12 +2811,31 @@ function Combat.Init(state: any, connections: { RBXScriptConnection })
         end
     end)
 
+    -- Auto-refresh gun mods every 2s when any gun mod is enabled
+    local gunModStopped = false
+    task.spawn(function()
+        while not gunModStopped do
+            task.wait(2.0)
+            if gunModStopped then break end
+            local a = state.Aim
+            if a.NoRecoil or a.NoCameraShake or a.NoSpread or a.RapidFire or a.BulletSpeedBoost or a.FullAutoAllGuns or a.InstantReload then
+                pcall(Resolver.ApplyGunMods, a)
+            end
+        end
+    end)
+
     return {
         Cleanup = function()
-            pcall(function() RunService:UnbindFromRenderStep("LunarRobRushAim") end)
+            gunModStopped = true
+            pcall(function() RunService:UnbindFromRenderStep("LunarCameraAim") end)
+            restoreHeadHitboxes()
             if targetMarker then
                 pcall(function() targetMarker:Remove() end)
             end
+            Resolver.RestoreAllGunMods()
+            -- Note: hookmetamethod cannot be safely unhooked in most executors;
+            -- setting state.Aim.SilentAim = false disables our hook logic cleanly.
+            state.Aim.SilentAim = false
         end,
     }
 end
@@ -2887,11 +3388,642 @@ return Visuals
 
 end
 
+__lunar_modules["features_world_extra"] = function()
+--!strict
+--[[
+    LUNAR | Rob Rush - Premium
+    src/features_world_extra.luau - Player, Vehicles, World Post-Effects, Loot ESP, Live Inventory Panel, Rainbow Guns
+]]
+
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Resolver = __lunar_require("game_resolver")
+
+local LocalPlayer = Players.LocalPlayer
+
+local WorldExtra = {}
+
+function WorldExtra.Init(state: table, connections: { RBXScriptConnection })
+    local savedLighting = {
+        Ambient = Lighting.Ambient,
+        OutdoorAmbient = Lighting.OutdoorAmbient,
+        FogColor = Lighting.FogColor,
+        Brightness = Lighting.Brightness,
+        ClockTime = Lighting.ClockTime,
+        FogEnd = Lighting.FogEnd,
+        FogStart = Lighting.FogStart,
+    }
+    local savedPromptDurations: { [ProximityPrompt]: number } = {}
+    local savedCanCollide: { [BasePart]: boolean } = {}
+    local savedCarParts: { [BasePart]: { Color: Color3, Material: Enum.Material, Transparency: number, Reflectance: number } } = {}
+    local savedGunParts: { [BasePart]: { Color: Color3, Material: Enum.Material } } = {}
+    local lastHealTime = 0
+    local lastBreakFreeTime = 0
+    local savedCharParts: { [BasePart]: { Color: Color3, Material: Enum.Material } } = {}
+    local charAuraHighlight: Highlight? = nil
+    local charAuraLight: PointLight? = nil
+    local lootDrawings: { { Text: any, WorldPos: Vector3, Label: string } } = {}
+    local lootCandidates: { { Instance: Instance, Position: Vector3, Name: string, Price: number } } = {}
+    local lastCarLabel = "Car: none"
+
+    -- Post effects instances
+    local ccEffect: ColorCorrectionEffect? = nil
+    local bloomEffect: BloomEffect? = nil
+    local blurEffect: BlurEffect? = nil
+
+    -- Live Inventory Panel Drawing
+    local invText: any = nil
+    if Resolver.Caps.HasDrawing then
+        invText = Drawing.new("Text")
+        invText.Size = 13
+        invText.Outline = true
+        invText.Color = Color3.fromRGB(245, 240, 255)
+        invText.Visible = false
+    end
+    local lastInvTarget: Player? = nil
+    local lastInvTime = 0
+
+    local function rescanLoot()
+        for _, item in ipairs(lootDrawings) do
+            pcall(function() item.Text:Remove() end)
+        end
+        table.clear(lootDrawings)
+        lootCandidates = Resolver.ScanLootCandidates(state.Extra.LootMaxDistance, state.Extra.LootMinPrice)
+        if Resolver.Caps.HasDrawing then
+            for _, c in ipairs(lootCandidates) do
+                local t = Drawing.new("Text")
+                t.Size = 12
+                t.Center = true
+                t.Outline = true
+                t.Color = Color3.fromRGB(250, 204, 21)
+                t.Visible = false
+                table.insert(lootDrawings, {
+                    Text = t,
+                    WorldPos = c.Position,
+                    Label = string.format("%s ($%d)", c.Name, math.round(c.Price)),
+                })
+            end
+        end
+    end
+
+    local function resetCarPaint()
+        for part, orig in pairs(savedCarParts) do
+            if part and part.Parent then
+                pcall(function()
+                    part.Color = orig.Color
+                    part.Material = orig.Material
+                    part.Transparency = orig.Transparency
+                    part.Reflectance = orig.Reflectance
+                end)
+            end
+        end
+        table.clear(savedCarParts)
+    end
+
+    local function restoreGunAppearance()
+        for part, orig in pairs(savedGunParts) do
+            if part and part.Parent then
+                pcall(function()
+                    part.Color = orig.Color
+                    part.Material = orig.Material
+                end)
+            end
+        end
+        table.clear(savedGunParts)
+    end
+
+    local function restoreCharAppearance()
+        for part, orig in pairs(savedCharParts) do
+            if part and part.Parent then
+                pcall(function()
+                    part.Color = orig.Color
+                    part.Material = orig.Material
+                end)
+            end
+        end
+        table.clear(savedCharParts)
+        if charAuraHighlight then
+            pcall(function() charAuraHighlight:Destroy() end)
+            charAuraHighlight = nil
+        end
+        if charAuraLight then
+            pcall(function() charAuraLight:Destroy() end)
+            charAuraLight = nil
+        end
+    end
+
+    -- Instant ProximityPrompt (Bir kez tara + yeni eklenenleri yakala, 0 FPS kaybı)
+    local function applyInstantPrompts()
+        if not state.World.InstantPrompt then
+            return
+        end
+        for _, desc in ipairs(Workspace:GetDescendants()) do
+            if desc:IsA("ProximityPrompt") and desc.HoldDuration > 0 then
+                if savedPromptDurations[desc] == nil then
+                    savedPromptDurations[desc] = desc.HoldDuration
+                end
+                desc.HoldDuration = 0
+            end
+        end
+    end
+    task.defer(applyInstantPrompts)
+    table.insert(connections, Workspace.DescendantAdded:Connect(function(desc)
+        if state.World.InstantPrompt and desc:IsA("ProximityPrompt") and desc.HoldDuration > 0 then
+            if savedPromptDurations[desc] == nil then
+                savedPromptDurations[desc] = desc.HoldDuration
+            end
+            desc.HoldDuration = 0
+        end
+    end))
+
+    -- Infinite Jump
+    table.insert(connections, UserInputService.JumpRequest:Connect(function()
+        if state.Player.InfiniteJump then
+            local char = LocalPlayer.Character
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if hum then
+                hum:ChangeState(Enum.HumanoidStateType.Jumping)
+            end
+        end
+    end))
+
+    -- NoClip must run on Stepped
+    table.insert(connections, RunService.Stepped:Connect(function()
+        local char = LocalPlayer.Character
+        if not char then
+            return
+        end
+        if state.Player.NoClipEnabled then
+            for _, desc in ipairs(char:GetDescendants()) do
+                if desc:IsA("BasePart") and desc.CanCollide then
+                    if savedCanCollide[desc] == nil then
+                        savedCanCollide[desc] = true
+                    end
+                    desc.CanCollide = false
+                end
+            end
+        elseif next(savedCanCollide) ~= nil then
+            for part, orig in pairs(savedCanCollide) do
+                if part and part.Parent then
+                    part.CanCollide = orig
+                end
+            end
+            table.clear(savedCanCollide)
+        end
+    end))
+
+    -- Main RenderStepped loop
+    table.insert(connections, RunService.RenderStepped:Connect(function(dt)
+        local char = LocalPlayer.Character
+        local hum, root = nil, nil
+        if char then
+            hum, root = Resolver.GetCharacterParts(char)
+        end
+        local camera = Workspace.CurrentCamera
+
+        -- 1. Player Movement (WalkSpeed kaldırıldı)
+        if hum and root then
+            if state.Player.AntiRagdoll then
+                local st = hum:GetState()
+                if st == Enum.HumanoidStateType.Ragdoll or st == Enum.HumanoidStateType.FallingDown or st == Enum.HumanoidStateType.Physics then
+                    hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+                end
+            end
+
+            -- Auto Break Free (Lasso / Hogtie / Restrained)
+            if state.Player.AutoBreakFree then
+                local tied = (hum.PlatformStand == true)
+                    or (char:GetAttribute("Lassoed") == true)
+                    or (char:GetAttribute("Hogtied") == true)
+                    or (char:GetAttribute("Tied") == true)
+                    or (char:GetAttribute("Restrained") == true)
+                if not tied then
+                    for _, ch in ipairs(char:GetChildren()) do
+                        if ch:IsA("BoolValue") then
+                            local ln = string.lower(ch.Name)
+                            if (ln == "lassoed" or ln == "hogtied" or ln == "tied" or ln == "restrained") and ch.Value == true then
+                                tied = true
+                                break
+                            end
+                        end
+                    end
+                end
+                if tied then
+                    hum.PlatformStand = false
+                    hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+                    if (os.clock() - lastBreakFreeTime) >= 0.25 then
+                        lastBreakFreeTime = os.clock()
+                        if type(keypress) == "function" then
+                            pcall(keypress, 0x20)
+                            task.delay(0.05, function() pcall(keyrelease, 0x20) end)
+                        end
+                        local rs = game:GetService("ReplicatedStorage")
+                        for _, r in ipairs(rs:GetDescendants()) do
+                            if r:IsA("RemoteEvent") then
+                                local rn = string.lower(r.Name)
+                                if string.find(rn, "struggle", 1, true) or string.find(rn, "breakfree", 1, true) or string.find(rn, "untie", 1, true) then
+                                    pcall(function() r:FireServer() end)
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+
+            -- Auto Heal (Bandage / Tonic / Food)
+            if state.Player.AutoHeal and hum.Health > 0 and hum.MaxHealth > 0 then
+                local hpPct = (hum.Health / hum.MaxHealth) * 100
+                if hpPct <= (state.Player.AutoHealThreshold or 70) and (os.clock() - lastHealTime) >= 2.5 then
+                    local bp = LocalPlayer:FindFirstChildOfClass("Backpack")
+                    local healTool: Tool? = nil
+                    local prevTool = char:FindFirstChildOfClass("Tool")
+                    local function isHealTool(t: Instance): boolean
+                        if not t:IsA("Tool") then return false end
+                        local ln = string.lower(t.Name)
+                        return string.find(ln, "bandage", 1, true) ~= nil
+                            or string.find(ln, "med", 1, true) ~= nil
+                            or string.find(ln, "heal", 1, true) ~= nil
+                            or string.find(ln, "tonic", 1, true) ~= nil
+                            or string.find(ln, "potion", 1, true) ~= nil
+                            or string.find(ln, "whiskey", 1, true) ~= nil
+                            or string.find(ln, "steak", 1, true) ~= nil
+                            or string.find(ln, "apple", 1, true) ~= nil
+                            or string.find(ln, "sarg", 1, true) ~= nil
+                    end
+                    if prevTool and isHealTool(prevTool) then
+                        healTool = prevTool
+                    elseif bp then
+                        for _, item in ipairs(bp:GetChildren()) do
+                            if isHealTool(item) then
+                                healTool = item :: Tool
+                                break
+                            end
+                        end
+                    end
+                    if healTool then
+                        lastHealTime = os.clock()
+                        task.spawn(function()
+                            if healTool.Parent == bp then
+                                pcall(function() hum:EquipTool(healTool) end)
+                                task.wait(0.15)
+                            end
+                            pcall(function() healTool:Activate() end)
+                            if Resolver.Caps.HasMouse1 then
+                                pcall(mouse1press)
+                                task.wait(0.08)
+                                pcall(mouse1release)
+                            end
+                            task.wait(0.6)
+                            if prevTool and prevTool ~= healTool and prevTool.Parent == bp and hum.Parent then
+                                pcall(function() hum:EquipTool(prevTool) end)
+                            end
+                        end)
+                    end
+                end
+            end
+
+            if state.Player.FlyEnabled and camera then
+                local moveDir = Vector3.zero
+                if UserInputService:IsKeyDown(Enum.KeyCode.W) then moveDir += camera.CFrame.LookVector end
+                if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveDir -= camera.CFrame.LookVector end
+                if UserInputService:IsKeyDown(Enum.KeyCode.A) then moveDir -= camera.CFrame.RightVector end
+                if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveDir += camera.CFrame.RightVector end
+                if UserInputService:IsKeyDown(Enum.KeyCode.Space) then moveDir += Vector3.yAxis end
+                if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then moveDir -= Vector3.yAxis end
+                if moveDir.Magnitude > 0 then
+                    root.AssemblyLinearVelocity = moveDir.Unit * state.Player.FlySpeed
+                else
+                    root.AssemblyLinearVelocity = Vector3.zero
+                end
+            end
+
+            if state.Player.SpinbotEnabled then
+                root.CFrame = root.CFrame * CFrame.Angles(0, math.rad(state.Player.SpinSpeed * dt), 0)
+            end
+        end
+
+        -- 2. Vehicles
+        local carModel, seat = Resolver.GetCurrentVehicle()
+        if carModel and seat then
+            lastCarLabel = "Car: " .. carModel.Name
+            local vCfg = state.Vehicles
+
+            if vCfg.SpeedBoost or vCfg.BetterCarHandling then
+                local mult = vCfg.BetterCarHandling and vCfg.CarSpeedMult or 1
+                local boost = vCfg.SpeedBoost and vCfg.ExtraSpeed or 0
+                if seat.ThrottleFloat > 0 then
+                    seat.AssemblyLinearVelocity = seat.AssemblyLinearVelocity + seat.CFrame.LookVector * (boost * dt * 2)
+                elseif seat.ThrottleFloat < 0 and vCfg.FastReverse then
+                    seat.AssemblyLinearVelocity = seat.AssemblyLinearVelocity - seat.CFrame.LookVector * ((boost + 20) * dt * 2)
+                end
+                if vCfg.BetterCarHandling then
+                    seat.MaxSpeed = math.max(seat.MaxSpeed, 80 * mult)
+                    seat.TurnSpeed = math.max(seat.TurnSpeed, 1.5 * vCfg.CarGripMult)
+                end
+            end
+
+            if vCfg.PaintMyCar then
+                local mat = Enum.Material[vCfg.Style] or Enum.Material.Neon
+                for _, desc in ipairs(carModel:GetDescendants()) do
+                    if desc:IsA("BasePart") and desc ~= seat then
+                        local isWheel = string.find(string.lower(desc.Name), "wheel") ~= nil
+                        if vCfg.Coverage == "All" or not isWheel then
+                            if not savedCarParts[desc] then
+                                savedCarParts[desc] = {
+                                    Color = desc.Color,
+                                    Material = desc.Material,
+                                    Transparency = desc.Transparency,
+                                    Reflectance = desc.Reflectance,
+                                }
+                            end
+                            desc.Color = vCfg.CarColor
+                            desc.Material = mat
+                            desc.Transparency = vCfg.Transparency
+                            desc.Reflectance = vCfg.Reflectance
+                        end
+                    end
+                end
+            elseif next(savedCarParts) ~= nil then
+                resetCarPaint()
+            end
+        else
+            lastCarLabel = "Car: none"
+        end
+
+        -- 3. World Post Effects & Lighting
+        local wCfg = state.World
+        if wCfg.PostEffectsEnabled then
+            if wCfg.ColorCorrection then
+                if not ccEffect then
+                    ccEffect = Instance.new("ColorCorrectionEffect")
+                    ccEffect.Name = "LunarCC"
+                    ccEffect.Parent = Lighting
+                end
+                ccEffect.Enabled = true
+                ccEffect.Brightness = wCfg.CCBrightness
+                ccEffect.Contrast = wCfg.CCContrast
+                ccEffect.Saturation = wCfg.CCSaturation
+                ccEffect.TintColor = wCfg.CCTint
+            elseif ccEffect then
+                ccEffect.Enabled = false
+            end
+
+            if wCfg.Bloom then
+                if not bloomEffect then
+                    bloomEffect = Instance.new("BloomEffect")
+                    bloomEffect.Name = "LunarBloom"
+                    bloomEffect.Parent = Lighting
+                end
+                bloomEffect.Enabled = true
+                bloomEffect.Intensity = wCfg.BloomIntensity
+                bloomEffect.Size = wCfg.BloomSize
+                bloomEffect.Threshold = wCfg.BloomThreshold
+            elseif bloomEffect then
+                bloomEffect.Enabled = false
+            end
+
+            if wCfg.MotionBlur then
+                if not blurEffect then
+                    blurEffect = Instance.new("BlurEffect")
+                    blurEffect.Name = "LunarBlur"
+                    blurEffect.Parent = Lighting
+                end
+                blurEffect.Enabled = true
+                blurEffect.Size = math.clamp(wCfg.BlurAmount * 0.25, 0, 24)
+            elseif blurEffect then
+                blurEffect.Enabled = false
+            end
+        else
+            if ccEffect then ccEffect.Enabled = false end
+            if bloomEffect then bloomEffect.Enabled = false end
+            if blurEffect then blurEffect.Enabled = false end
+        end
+
+        if wCfg.OverrideLightingColors then
+            Lighting.Ambient = wCfg.Ambient
+            Lighting.OutdoorAmbient = wCfg.OutdoorAmbient
+            Lighting.FogColor = wCfg.FogColor
+        elseif wCfg.Fullbright then
+            Lighting.Ambient = Color3.fromRGB(200, 200, 200)
+            Lighting.OutdoorAmbient = Color3.fromRGB(200, 200, 200)
+            Lighting.Brightness = 2
+            Lighting.ClockTime = 14
+        end
+
+        if wCfg.NoFog then
+            Lighting.FogEnd = 100000
+            Lighting.FogStart = 100000
+        end
+
+        -- Instant ProximityPrompt (Sadece yeni eklenen veya toggle değiştiğinde çalışır — 0 FPS kaybı)
+        if not wCfg.InstantPrompt and next(savedPromptDurations) ~= nil then
+            for p, orig in pairs(savedPromptDurations) do
+                if p and p.Parent then
+                    p.HoldDuration = orig
+                end
+            end
+            table.clear(savedPromptDurations)
+        end
+
+        -- 4. Extra: Rainbow Guns
+        local eCfg = state.Extra
+        local tool = Resolver.GetEquippedTool(char)
+
+        if eCfg.RainbowGuns and tool then
+            local t = os.clock() * eCfg.RainbowSpeed
+            local hue = (eCfg.RainbowStyle == "Pulse") and (0.5 + 0.5 * math.sin(t)) * 0.85 or (t % 1)
+            local col = Color3.fromHSV(hue, eCfg.RainbowSaturation, eCfg.RainbowBrightness)
+            for _, desc in ipairs(tool:GetDescendants()) do
+                if desc:IsA("BasePart") then
+                    if not savedGunParts[desc] then
+                        savedGunParts[desc] = { Color = desc.Color, Material = desc.Material }
+                    end
+                    desc.Color = col
+                    if eCfg.RainbowNeonMaterial then
+                        desc.Material = Enum.Material.Neon
+                    end
+                end
+            end
+        elseif next(savedGunParts) ~= nil then
+            restoreGunAppearance()
+            for inst, origSpd in pairs(savedHorseSpeeds) do
+                if inst and inst.Parent then
+                    if inst:IsA("Humanoid") then
+                        pcall(function() inst.WalkSpeed = origSpd end)
+                    elseif inst:IsA("VehicleSeat") then
+                        pcall(function() inst.MaxSpeed = origSpd end)
+                    end
+                end
+            end
+            table.clear(savedHorseSpeeds)
+        end
+
+        -- 4.5. Extra: RGB Karakter (Rainbow Character + Neon + Aura)
+        if eCfg.RainbowCharacter and char and root then
+            local ct = os.clock() * eCfg.RainbowCharSpeed
+            local chue = (eCfg.RainbowCharStyle == "Pulse") and (0.5 + 0.5 * math.sin(ct)) * 0.85 or (ct % 1)
+            local ccol = Color3.fromHSV(chue, 0.9, 1)
+            for _, desc in ipairs(char:GetDescendants()) do
+                if desc:IsA("BasePart") and desc.Name ~= "HumanoidRootPart" then
+                    if not savedCharParts[desc] then
+                        savedCharParts[desc] = { Color = desc.Color, Material = desc.Material }
+                    end
+                    desc.Color = ccol
+                    if eCfg.RainbowCharNeon then
+                        desc.Material = Enum.Material.Neon
+                    end
+                end
+            end
+            if eCfg.RainbowCharAura then
+                if not charAuraHighlight or charAuraHighlight.Parent ~= char then
+                    if charAuraHighlight then pcall(function() charAuraHighlight:Destroy() end) end
+                    charAuraHighlight = Instance.new("Highlight")
+                    charAuraHighlight.Name = "LunarRGBAura"
+                    charAuraHighlight.FillTransparency = 0.72
+                    charAuraHighlight.OutlineTransparency = 0
+                    charAuraHighlight.Parent = char
+                end
+                charAuraHighlight.FillColor = ccol
+                charAuraHighlight.OutlineColor = ccol
+                if not charAuraLight or charAuraLight.Parent ~= root then
+                    if charAuraLight then pcall(function() charAuraLight:Destroy() end) end
+                    charAuraLight = Instance.new("PointLight")
+                    charAuraLight.Name = "LunarRGBLight"
+                    charAuraLight.Range = 14
+                    charAuraLight.Brightness = 2
+                    charAuraLight.Parent = root
+                end
+                charAuraLight.Color = ccol
+            else
+                if charAuraHighlight then pcall(function() charAuraHighlight:Destroy() end); charAuraHighlight = nil end
+                if charAuraLight then pcall(function() charAuraLight:Destroy() end); charAuraLight = nil end
+            end
+        elseif next(savedCharParts) ~= nil or charAuraHighlight or charAuraLight then
+            restoreCharAppearance()
+        end
+
+        -- 5. Extra: Loot ESP
+        if eCfg.LootESPEnabled and camera then
+            for _, item in ipairs(lootDrawings) do
+                local sPos, vis = camera:WorldToViewportPoint(item.WorldPos)
+                if vis and sPos.Z > 0 then
+                    item.Text.Position = Vector2.new(sPos.X, sPos.Y)
+                    item.Text.Text = item.Label
+                    item.Text.Visible = true
+                else
+                    item.Text.Visible = false
+                end
+            end
+        else
+            for _, item in ipairs(lootDrawings) do
+                item.Text.Visible = false
+            end
+        end
+
+        -- 6. Extra: Live Inventory Panel
+        if invText then
+            if eCfg.LiveInventoryPanel and camera then
+                local mousePos = UserInputService:GetMouseLocation()
+                local bestP: Player? = nil
+                local bestD = eCfg.CursorRadius
+                for _, p in ipairs(Players:GetPlayers()) do
+                    if p ~= LocalPlayer and p.Character then
+                        local _, pRoot = Resolver.GetCharacterParts(p.Character)
+                        if pRoot then
+                            local sp, vis = camera:WorldToViewportPoint(pRoot.Position)
+                            if vis and sp.Z > 0 then
+                                local d = (Vector2.new(sp.X, sp.Y) - mousePos).Magnitude
+                                if d < bestD then
+                                    bestD = d
+                                    bestP = p
+                                end
+                            end
+                        end
+                    end
+                end
+                if bestP then
+                    lastInvTarget = bestP
+                    lastInvTime = os.clock()
+                elseif eCfg.KeepLastTarget and (os.clock() - lastInvTime) <= eCfg.KeepLastSeconds then
+                    bestP = lastInvTarget
+                else
+                    lastInvTarget = nil
+                end
+
+                if bestP and bestP.Character then
+                    local wep = Resolver.GetEquippedWeaponName(bestP.Character) or "None"
+                    invText.Text = string.format("%s | Equipped: %s", bestP.Name, wep)
+                    invText.Position = mousePos + Vector2.new(16, 16)
+                    invText.Visible = true
+                else
+                    invText.Visible = false
+                end
+            else
+                invText.Visible = false
+            end
+        end
+    end))
+
+    return {
+        GetCarStatus = function(): string
+            return lastCarLabel
+        end,
+        RescanLoot = rescanLoot,
+        ResetCarPaint = resetCarPaint,
+        ApplyPotatoGraphics = function(enabled: boolean)
+            Lighting.GlobalShadows = not enabled
+        end,
+        ApplyLimbScale = function(pct: number)
+            local char = LocalPlayer.Character
+            if not char then return end
+            local scale = math.clamp(pct / 100, 0.5, 2.0)
+            for _, desc in ipairs(char:GetDescendants()) do
+                if desc:IsA("BasePart") and (string.find(desc.Name, "Arm") or string.find(desc.Name, "Leg")) then
+                    desc.Size = Vector3.new(desc.Size.X, scale * 1.2, desc.Size.Z)
+                end
+            end
+        end,
+        Cleanup = function()
+            for part, orig in pairs(savedCanCollide) do
+                if part and part.Parent then part.CanCollide = orig end
+            end
+            resetCarPaint()
+            restoreGunAppearance()
+            restoreCharAppearance()
+            if ccEffect then pcall(function() ccEffect:Destroy() end) end
+            if bloomEffect then pcall(function() bloomEffect:Destroy() end) end
+            if blurEffect then pcall(function() blurEffect:Destroy() end) end
+            Lighting.Ambient = savedLighting.Ambient
+            Lighting.OutdoorAmbient = savedLighting.OutdoorAmbient
+            Lighting.FogColor = savedLighting.FogColor
+            Lighting.Brightness = savedLighting.Brightness
+            Lighting.ClockTime = savedLighting.ClockTime
+            Lighting.FogEnd = savedLighting.FogEnd
+            Lighting.FogStart = savedLighting.FogStart
+            for p, orig in pairs(savedPromptDurations) do
+                if p and p.Parent then p.HoldDuration = orig end
+            end
+            for _, item in ipairs(lootDrawings) do
+                pcall(function() item.Text:Remove() end)
+            end
+            if invText then pcall(function() invText:Remove() end) end
+        end,
+    }
+end
+
+return WorldExtra
+
+end
+
 -- Entry Point
 --!strict
 --[[
-    LUNAR | Rob Rush - Safe Edition
-    src/main.luau - Keyless, zero-ban-risk Camera Aimbot + Full Drawing ESP
+    LUNAR | Westbound • by Frenzy
+    src/main.luau - Clean 4-tab animated UI (TR/EN), Sticky Head-Only Aim, Camera-Synced ESP, Extras
 ]]
 
 local UserInputService = game:GetService("UserInputService")
@@ -2901,10 +4033,11 @@ local Resolver = __lunar_require("game_resolver")
 local UI = __lunar_require("ui_lunar")
 local Combat = __lunar_require("features_combat")
 local Visuals = __lunar_require("features_visuals")
+local WorldExtra = __lunar_require("features_world_extra")
 
 local scriptEnv = (type(getgenv) == "function" and getgenv()) or _G
-if type(scriptEnv) == "table" and type(scriptEnv.__LunarRobRushSafeCleanup) == "function" then
-    pcall(scriptEnv.__LunarRobRushSafeCleanup)
+if type(scriptEnv) == "table" and type(scriptEnv.__LunarRobRushCleanup) == "function" then
+    pcall(scriptEnv.__LunarRobRushCleanup)
 end
 
 local state = Config.CreateDefaultState()
@@ -2912,6 +4045,7 @@ local connections: { RBXScriptConnection } = {}
 local uiConnections: { RBXScriptConnection } = {}
 local cleanupCallbacks: { () -> () } = {}
 local win: any = nil
+local unloaded = false
 
 local function T(tr: string, en: string): string
     return (state.Settings.Language == "TR") and tr or en
@@ -2925,6 +4059,7 @@ local function clearUIConnections()
 end
 
 local function unloadAll()
+    unloaded = true
     clearUIConnections()
     for _, fn in ipairs(cleanupCallbacks) do
         pcall(fn)
@@ -2941,8 +4076,12 @@ local function unloadAll()
 end
 
 if type(scriptEnv) == "table" then
-    scriptEnv.__LunarRobRushSafeCleanup = unloadAll
+    scriptEnv.__LunarRobRushCleanup = unloadAll
 end
+
+local combatHandle: any = nil
+local visualsHandle: any = nil
+local worldHandle: any = nil
 
 local function buildUI(targetTab: string?)
     clearUIConnections()
@@ -2959,62 +4098,132 @@ local function buildUI(targetTab: string?)
     win = UI.CreateWindow(state, uiConnections, unloadAll)
 
     -- ========================================================================
-    -- 1. NİŞAN / AIM (Sadece Kamera Aimbot - Sıfır Hook / Sıfır Hitbox)
+    -- 1. NİŞAN / AIM
     -- ========================================================================
     local aimTab = win:CreateTab(T("Nişan", "Aim"), "[+]")
 
-    local camSec = aimTab:AddSection("Left", T("Güvenli Kamera Aimbot (Ban Korumalı)", "Safe Camera Aimbot"))
-    camSec:AddToggle(T("Kamera Aimbot Aktif", "Camera Aimbot"), function() return state.Aim.CameraAimbot end, function(v) state.Aim.CameraAimbot = v end)
-    camSec:AddToggle(T("Sol Tıkta Kafaya Kilitle", "Snap on Shoot (LMB)"), function() return state.Aim.SnapOnShoot end, function(v) state.Aim.SnapOnShoot = v end)
-    camSec:AddToggle(T("Sürekli Kilitle (Tuşsuz)", "Always Lock"), function() return state.Aim.AlwaysLock end, function(v) state.Aim.AlwaysLock = v end)
-    camSec:AddDropdown(T("Hedef Bölge", "Aim Part"), { "Head", "Smart", "Chest" }, function() return state.Aim.AimPart end, function(v) state.Aim.AimPart = v end)
-    camSec:AddSlider(T("Görüş Alanı (FOV)", "FOV Radius"), 30, 600, 10, function() return state.Aim.CameraFOV end, function(v) state.Aim.CameraFOV = v end)
-    camSec:AddSlider(T("Yumuşatma (0 = Anında)", "Smoothing"), 0, 100, 1, function() return state.Aim.CameraSmoothing end, function(v) state.Aim.CameraSmoothing = v end)
-    camSec:AddSlider(T("Öngörü (Prediction)", "Prediction"), 0, 0.15, 0.01, function() return state.Aim.CameraPrediction end, function(v) state.Aim.CameraPrediction = v end)
-    camSec:AddSlider(T("Maks. Mesafe (0 = Sınırsız)", "Max Distance"), 0, 1200, 25, function() return state.Aim.CameraMaxDistance end, function(v) state.Aim.CameraMaxDistance = v end)
+    local camSec = aimTab:AddSection("Left", T("Kafa Aimbot (Sıfır Kayma • Sticky)", "Head Aimbot (Sticky Lock)"))
+    camSec:AddToggle(T("Kamera Aimbot", "Camera Aimbot"), function() return state.Aim.CameraAimbot end, function(v) state.Aim.CameraAimbot = v end)
+    camSec:AddToggle(T("Ateş Ederken Kafaya Kilitle (Sol Tık)", "Snap on Shoot (LMB)"), function() return state.Aim.SnapOnShoot end, function(v) state.Aim.SnapOnShoot = v end)
+    camSec:AddToggle(T("Mobilde Sürekli Kilitle (Tuşsuz)", "Always Lock (Mobile)"), function() return state.Aim.AlwaysLock end, function(v) state.Aim.AlwaysLock = v end)
+    camSec:AddSlider(T("Kamera FOV", "Camera FOV"), 10, 800, 10, function() return state.Aim.CameraFOV end, function(v) state.Aim.CameraFOV = v end)
+    camSec:AddSlider(T("Yumuşatma (0 = Anında Kilit)", "Smoothing (0 = Instant)"), 0, 100, 1, function() return state.Aim.CameraSmoothing end, function(v) state.Aim.CameraSmoothing = v end)
+    camSec:AddSlider(T("Öngörü (Prediction)", "Prediction"), 0, 0.2, 0.01, function() return state.Aim.CameraPrediction end, function(v) state.Aim.CameraPrediction = v end)
+    camSec:AddSlider(T("Kilitlenme Mesafesi (0 = Sınırsız)", "Lock Distance (0 = Inf)"), 0, 1500, 25, function() return state.Aim.CameraMaxDistance end, function(v) state.Aim.CameraMaxDistance = v end)
+    camSec:AddKeybind(T("Nişan Tuşu", "Aim Key"), function() return state.Aim.CameraKeybind end, function(v) state.Aim.CameraKeybind = v end)
+    camSec:AddToggle(T("Basılı Tutma Modu", "Hold Mode"), function() return state.Aim.CameraHoldMode end, function(v) state.Aim.CameraHoldMode = v end)
+    camSec:AddToggle(T("Yerdeki / Ölü Hedefleri Yoksay", "Ignore Downed"), function() return state.Aim.IgnoreDowned end, function(v) state.Aim.IgnoreDowned = v end)
 
-    local filterSec = aimTab:AddSection("Right", T("Hedef Filtreleri & Tuş", "Filters & Keybind"))
-    filterSec:AddKeybind(T("Nişan Tuşu", "Aim Key"), function() return state.Aim.CameraKeybind end, function(v) state.Aim.CameraKeybind = v end)
-    filterSec:AddToggle(T("Basılı Tutma Modu", "Hold Mode"), function() return state.Aim.CameraHoldMode end, function(v) state.Aim.CameraHoldMode = v end)
-    filterSec:AddToggle(T("Sadece Görünür Hedefler", "Visible Only"), function() return state.Aim.VisibleOnly end, function(v) state.Aim.VisibleOnly = v end)
-    filterSec:AddToggle(T("Yerdeki Hedefleri Yoksay", "Ignore Downed"), function() return state.Aim.IgnoreDowned end, function(v) state.Aim.IgnoreDowned = v end)
-    filterSec:AddToggle(T("Oyuncuları Hedefle", "Target Players"), function() return state.Aim.TargetPlayers end, function(v) state.Aim.TargetPlayers = v end)
-    filterSec:AddToggle(T("NPC'leri Hedefle", "Target NPCs"), function() return state.Aim.TargetNPCs end, function(v) state.Aim.TargetNPCs = v end)
-    filterSec:AddToggle(T("Hedef İşaretçisi", "Target Marker"), function() return state.Aim.TargetMarker end, function(v) state.Aim.TargetMarker = v end)
+    local hbSec = aimTab:AddSection("Left", T("Kafa Hitbox Büyütme (Garanti Vuruş)", "Head Hitbox Expander"))
+    hbSec:AddToggle(T("Kafa Hitbox Büyütme", "Head Hitbox Expander"), function() return state.Aim.HeadHitboxExpander end, function(v) state.Aim.HeadHitboxExpander = v end)
+    hbSec:AddSlider(T("Kafa Boyutu", "Head Size"), 1.5, 10, 0.5, function() return state.Aim.HeadHitboxSize end, function(v) state.Aim.HeadHitboxSize = v end)
+    hbSec:AddSlider(T("Hitbox Şeffaflığı", "Hitbox Transparency"), 0.2, 1, 0.05, function() return state.Aim.HeadHitboxTransparency end, function(v) state.Aim.HeadHitboxTransparency = v end)
+
+    local silentSec = aimTab:AddSection("Right", T("Sessiz Nişan (Silent Aim - Kafa)", "Silent Aim (Head Only)"))
+    silentSec:AddToggle(T("Sessiz Nişan (Silent Aim)", "Silent Aim"), function() return state.Aim.SilentAim end, function(v) state.Aim.SilentAim = v end)
+    silentSec:AddDropdown(T("Hedef Bölge", "Aim Part"), { "Head", "Smart", "Chest", "Random" }, function() return state.Aim.AimPart end, function(v) state.Aim.AimPart = v end)
+    silentSec:AddSlider(T("Görüş Alanı (0 = Tüm Ekran)", "FOV (0 = Full Screen)"), 0, 800, 10, function() return state.Aim.SilentFOV end, function(v) state.Aim.SilentFOV = v end)
+    silentSec:AddToggle(T("FOV Halkasını Göster", "Show FOV Circle"), function() return state.Aim.ShowFOVCircle end, function(v) state.Aim.ShowFOVCircle = v end)
+    silentSec:AddToggle(T("Kilitli Hedef İşareti", "Target Marker"), function() return state.Aim.TargetMarker end, function(v) state.Aim.TargetMarker = v end)
+    silentSec:AddToggle(T("Sadece Görünür Hedefler", "Visible Only"), function() return state.Aim.VisibleOnly end, function(v) state.Aim.VisibleOnly = v end)
+    silentSec:AddToggle(T("Oyuncuları Hedefle", "Target Players"), function() return state.Aim.TargetPlayers end, function(v) state.Aim.TargetPlayers = v end)
+    silentSec:AddToggle(T("NPC'leri Hedefle", "Target NPCs"), function() return state.Aim.TargetNPCs end, function(v) state.Aim.TargetNPCs = v end)
+
+    local trigSec = aimTab:AddSection("Right", T("Tetikbot & Silah Modları", "Triggerbot & Gun Mods"))
+    trigSec:AddToggle(T("Tetikbot Aktif", "Triggerbot"), function() return state.Aim.Triggerbot end, function(v) state.Aim.Triggerbot = v end)
+    trigSec:AddToggle(T("Duvar Kontrolü", "Wall Check"), function() return state.Aim.TriggerbotWallCheck end, function(v) state.Aim.TriggerbotWallCheck = v end)
+    local function refreshGuns()
+        Resolver.ApplyGunMods(state.Aim)
+    end
+    trigSec:AddToggle(T("Sekmeme (No Recoil)", "No Recoil"), function() return state.Aim.NoRecoil end, function(v) state.Aim.NoRecoil = v end, refreshGuns)
+    trigSec:AddToggle(T("Kamera Sarsıntısı Yok", "No Camera Shake"), function() return state.Aim.NoCameraShake end, function(v) state.Aim.NoCameraShake = v end, refreshGuns)
+    trigSec:AddToggle(T("Dağılma Yok (No Spread)", "No Spread"), function() return state.Aim.NoSpread end, function(v) state.Aim.NoSpread = v end, refreshGuns)
+    trigSec:AddToggle(T("Hızlı Ateş (Rapid Fire)", "Rapid Fire"), function() return state.Aim.RapidFire end, function(v) state.Aim.RapidFire = v end, refreshGuns)
+    trigSec:AddSlider(T("Hızlı Ateş Çarpanı", "Rapid Fire x"), 1, 10, 0.5, function() return state.Aim.RapidFireMultiplier end, function(v) state.Aim.RapidFireMultiplier = v end, refreshGuns)
+    trigSec:AddToggle(T("Mermi Hızı Artır (Bullet Speed)", "Bullet Speed Boost"), function() return state.Aim.BulletSpeedBoost end, function(v) state.Aim.BulletSpeedBoost = v end, refreshGuns)
+    trigSec:AddSlider(T("Mermi Hızı Çarpanı", "Bullet Speed x"), 1, 5, 0.5, function() return state.Aim.BulletSpeedMultiplier end, function(v) state.Aim.BulletSpeedMultiplier = v end, refreshGuns)
+    trigSec:AddToggle(T("Seri Atış (Full Auto)", "Full Auto"), function() return state.Aim.FullAutoAllGuns end, function(v) state.Aim.FullAutoAllGuns = v end, refreshGuns)
+    trigSec:AddToggle(T("Anında Şarjör", "Instant Reload"), function() return state.Aim.InstantReload end, function(v) state.Aim.InstantReload = v end, refreshGuns)
+    trigSec:AddButton(T("Silah Tablolarını Yenile", "Refresh Gun Tables"), refreshGuns)
 
     -- ========================================================================
-    -- 2. GÖRSEL / VISUALS (Saf Drawing ESP - Sıfır Instance Ekleme)
+    -- 2. GÖRSEL / VISUALS
     -- ========================================================================
     local visTab = win:CreateTab(T("Görsel", "Visuals"), "[*]")
 
-    local espSec = visTab:AddSection("Left", T("Oyuncu & NPC ESP", "Player & NPC ESP"))
+    local espSec = visTab:AddSection("Left", T("Oyuncu ESP (Kamera Senkronlu)", "Player ESP (Zero-Lag)"))
     espSec:AddToggle(T("Kutu (Box)", "Box"), function() return state.Visuals.Box end, function(v) state.Visuals.Box = v end)
     espSec:AddToggle(T("Kutu Dolgusu", "Box Fill"), function() return state.Visuals.BoxFill end, function(v) state.Visuals.BoxFill = v end)
     espSec:AddToggle(T("Can Çubuğu", "Health Bar"), function() return state.Visuals.HealthBar end, function(v) state.Visuals.HealthBar = v end)
     espSec:AddToggle(T("İsimler", "Names"), function() return state.Visuals.Names end, function(v) state.Visuals.Names = v end)
     espSec:AddToggle(T("Mesafe", "Distance"), function() return state.Visuals.Distance end, function(v) state.Visuals.Distance = v end)
-    espSec:AddToggle(T("Rol / Takım Etiketi", "Role Tag"), function() return state.Visuals.RoleTag end, function(v) state.Visuals.RoleTag = v end)
-    espSec:AddToggle(T("Elindeki Silah", "Weapon"), function() return state.Visuals.WeaponIcon end, function(v) state.Visuals.WeaponIcon = v end)
+    espSec:AddToggle(T("Rol / Takım Etiketi", "Role / Team Tag"), function() return state.Visuals.RoleTag end, function(v) state.Visuals.RoleTag = v end)
+    espSec:AddToggle(T("Elindeki Silah", "Weapon Icon"), function() return state.Visuals.WeaponIcon end, function(v) state.Visuals.WeaponIcon = v end)
     espSec:AddToggle(T("İskelet (Skeleton)", "Skeleton"), function() return state.Visuals.Skeleton end, function(v) state.Visuals.Skeleton = v end)
     espSec:AddToggle(T("Kafa Noktası", "Head Dot"), function() return state.Visuals.HeadDot end, function(v) state.Visuals.HeadDot = v end)
     espSec:AddToggle(T("Ekran Dışı Oklar", "Off-Screen Arrows"), function() return state.Visuals.OffScreenArrows end, function(v) state.Visuals.OffScreenArrows = v end)
-    espSec:AddSlider(T("Maks. ESP Mesafesi", "Max ESP Distance"), 100, 2000, 50, function() return state.Visuals.MaxDistance end, function(v) state.Visuals.MaxDistance = v end)
+    espSec:AddToggle(T("Duvar Arkası Parlama (Chams)", "Chams"), function() return state.Visuals.Chams end, function(v) state.Visuals.Chams = v end)
+    espSec:AddSlider(T("Maks. Mesafe (0 = Sınırsız)", "Max Distance (0 = Inf)"), 0, 2000, 50, function() return state.Visuals.MaxDistance end, function(v) state.Visuals.MaxDistance = v end)
 
-    local fovRingSec = visTab:AddSection("Right", T("FOV Halkası & Radar", "FOV Ring & Radar"))
-    fovRingSec:AddToggle(T("FOV Halkası Göster", "Show FOV Ring"), function() return state.Visuals.FOVRingEnabled end, function(v) state.Visuals.FOVRingEnabled = v end)
+    local fovRingSec = visTab:AddSection("Right", T("FOV Halkası & Renkler", "FOV Ring & Colors"))
+    fovRingSec:AddToggle(T("FOV Halkası Aktif", "FOV Ring Enabled"), function() return state.Visuals.FOVRingEnabled end, function(v) state.Visuals.FOVRingEnabled = v end)
     fovRingSec:AddDropdown(T("Şekil", "Shape"), { "Circle", "Hexagon", "Square" }, function() return state.Visuals.FOVRingShape end, function(v) state.Visuals.FOVRingShape = v end)
-    fovRingSec:AddDropdown(T("Renk Paleti", "Preset"), { "Pink", "Cyan", "Crimson", "Emerald" }, function() return state.Visuals.FOVPreset end, function(v) state.Visuals.FOVPreset = v end)
-    fovRingSec:AddToggle(T("2D Mini Radar", "2D Mini Radar"), function() return state.Visuals.RadarEnabled end, function(v) state.Visuals.RadarEnabled = v end)
-    fovRingSec:AddDropdown(T("Radar Konumu", "Radar Position"), { "Top Left", "Top Right", "Bottom Left", "Bottom Right" }, function() return state.Visuals.RadarPosition end, function(v) state.Visuals.RadarPosition = v end)
-    fovRingSec:AddSlider(T("Radar Boyutu", "Radar Size"), 100, 350, 10, function() return state.Visuals.RadarSize end, function(v) state.Visuals.RadarSize = v end)
+    fovRingSec:AddToggle(T("Döndür (Spin)", "Spin"), function() return state.Visuals.FOVRingSpin end, function(v) state.Visuals.FOVRingSpin = v end)
+    fovRingSec:AddDropdown(T("Renk Paleti", "Preset"), { "Cyan", "Pink", "Crimson", "Emerald" }, function() return state.Visuals.FOVPreset end, function(v) state.Visuals.FOVPreset = v end)
+    fovRingSec:AddColorPicker(T("Chams Rengi", "Chams Color"), function() return state.Visuals.ChamsVisible end, function(v) state.Visuals.ChamsVisible = v end)
+    fovRingSec:AddColorPicker(T("Polis / Şerif Rengi", "Sheriff Color"), function() return state.Visuals.PoliceColor end, function(v) state.Visuals.PoliceColor = v end)
+    fovRingSec:AddColorPicker(T("Haydut / Suçlu Rengi", "Outlaw Color"), function() return state.Visuals.CriminalColor end, function(v) state.Visuals.CriminalColor = v end)
+
+    local radarSec = visTab:AddSection("Right", T("2D Mini Radar", "2D Mini Radar"))
+    radarSec:AddToggle(T("Radar Aktif", "Radar Enabled"), function() return state.Visuals.RadarEnabled end, function(v) state.Visuals.RadarEnabled = v end)
+    radarSec:AddDropdown(T("Konum", "Position"), { "Top Left", "Top Right", "Bottom Left", "Bottom Right" }, function() return state.Visuals.RadarPosition end, function(v) state.Visuals.RadarPosition = v end)
+    radarSec:AddSlider(T("Boyut (px)", "Size (px)"), 100, 400, 10, function() return state.Visuals.RadarSize end, function(v) state.Visuals.RadarSize = v end)
+    radarSec:AddSlider(T("Menzil (stud)", "Range (studs)"), 100, 2000, 50, function() return state.Visuals.RadarRange end, function(v) state.Visuals.RadarRange = v end)
 
     -- ========================================================================
-    -- 3. AYARLAR / SETTINGS
+    -- 3. EKSTRA / EXTRA (Hareket, Soygun, RGB Karakter & Silahlar)
+    -- ========================================================================
+    local extraTab = win:CreateTab(T("Ekstra", "Extra"), "[E]")
+
+    local perkSec = extraTab:AddSection("Left", T("Hareket & Westbound Avantajları", "Movement & Perks"))
+    perkSec:AddToggle(T("Anında Soygun / Etkileşim (Instant E)", "Instant Interact (Instant E)"), function() return state.World.InstantPrompt end, function(v) state.World.InstantPrompt = v end)
+    perkSec:AddToggle(T("Sınırsız Zıplama (Infinite Jump)", "Infinite Jump"), function() return state.Player.InfiniteJump end, function(v) state.Player.InfiniteJump = v end)
+    perkSec:AddToggle(T("Düşmeyi / Ragdoll Engelle", "Anti Ragdoll"), function() return state.Player.AntiRagdoll end, function(v) state.Player.AntiRagdoll = v end)
+    perkSec:AddToggle(T("Uçma / Fly (RİSKLİ)", "Fly (RISKY)"), function() return state.Player.FlyEnabled end, function(v) state.Player.FlyEnabled = v end)
+    perkSec:AddSlider(T("Uçma Hızı", "Fly Speed"), 10, 300, 5, function() return state.Player.FlySpeed end, function(v) state.Player.FlySpeed = v end)
+    perkSec:AddToggle(T("NoClip (Duvarlardan Geç)", "NoClip (RISKY)"), function() return state.Player.NoClipEnabled end, function(v) state.Player.NoClipEnabled = v end)
+    perkSec:AddToggle(T("Tam Aydınlık (Fullbright)", "Fullbright"), function() return state.World.Fullbright end, function(v) state.World.Fullbright = v end)
+    perkSec:AddToggle(T("Sisi Kaldır (No Fog)", "No Fog"), function() return state.World.NoFog end, function(v) state.World.NoFog = v end)
+    perkSec:AddToggle(T("Patates Grafik (FPS Artır)", "Potato Graphics (FPS)"), function() return state.World.PotatoGraphics end, function(v)
+        state.World.PotatoGraphics = v
+        worldHandle.ApplyPotatoGraphics(v)
+    end)
+
+    local horseSurvSec = extraTab:AddSection("Left", T("Hayatta Kalma", "Survival"))
+    horseSurvSec:AddToggle(T("Oto İyileşme (Auto Heal)", "Auto Heal"), function() return state.Player.AutoHeal end, function(v) state.Player.AutoHeal = v end)
+    horseSurvSec:AddSlider(T("İyileşme Can Eşiği (%)", "Auto Heal HP (%)"), 20, 90, 5, function() return state.Player.AutoHealThreshold end, function(v) state.Player.AutoHealThreshold = v end)
+    horseSurvSec:AddToggle(T("Kementten Anında Kurtul", "Auto Break Free"), function() return state.Player.AutoBreakFree end, function(v) state.Player.AutoBreakFree = v end)
+
+    local rgbCharSec = extraTab:AddSection("Right", T("RGB Karakter", "RGB Character"))
+    rgbCharSec:AddToggle(T("RGB Karakter", "RGB Character"), function() return state.Extra.RainbowCharacter end, function(v) state.Extra.RainbowCharacter = v end)
+    rgbCharSec:AddDropdown(T("Stil", "Style"), { "Cycle", "Pulse" }, function() return state.Extra.RainbowCharStyle end, function(v) state.Extra.RainbowCharStyle = v end)
+    rgbCharSec:AddSlider(T("Hız", "Speed"), 0.2, 5, 0.2, function() return state.Extra.RainbowCharSpeed end, function(v) state.Extra.RainbowCharSpeed = v end)
+    rgbCharSec:AddToggle(T("Neon Materyal", "Neon Material"), function() return state.Extra.RainbowCharNeon end, function(v) state.Extra.RainbowCharNeon = v end)
+    rgbCharSec:AddToggle(T("RGB Aura / Işık", "RGB Aura / Light"), function() return state.Extra.RainbowCharAura end, function(v) state.Extra.RainbowCharAura = v end)
+
+    local rbgSec = extraTab:AddSection("Right", T("Gökkuşağı Silahlar", "Rainbow Guns"))
+    rbgSec:AddToggle(T("Gökkuşağı Silahlar", "Rainbow Guns"), function() return state.Extra.RainbowGuns end, function(v) state.Extra.RainbowGuns = v end)
+    rbgSec:AddDropdown(T("Stil", "Style"), { "Pulse", "Cycle" }, function() return state.Extra.RainbowStyle end, function(v) state.Extra.RainbowStyle = v end)
+    rbgSec:AddSlider(T("Hız", "Speed"), 0.2, 5, 0.2, function() return state.Extra.RainbowSpeed end, function(v) state.Extra.RainbowSpeed = v end)
+    rbgSec:AddToggle(T("Neon Materyal", "Neon Material"), function() return state.Extra.RainbowNeonMaterial end, function(v) state.Extra.RainbowNeonMaterial = v end)
+
+    -- ========================================================================
+    -- 4. AYARLAR / SETTINGS
     -- ========================================================================
     local setTab = win:CreateTab(T("Ayarlar", "Settings"), "[S]")
 
-    local appSec = setTab:AddSection("Left", T("Görünüm & Dil", "Appearance & Language"))
-    appSec:AddDropdown(T("Dil / Language", "Language"), { "TR", "EN" }, function() return state.Settings.Language end, function(v)
+    local appSec = setTab:AddSection("Left", T("Görünüm, Dil ve Tema", "Appearance, Language & Theme"))
+    appSec:AddDropdown(T("Dil / Language", "Language / Dil"), { "TR", "EN" }, function() return state.Settings.Language end, function(v)
         if state.Settings.Language ~= v then
             state.Settings.Language = v
             task.defer(function()
@@ -3022,19 +4231,68 @@ local function buildUI(targetTab: string?)
             end)
         end
     end)
-    appSec:AddDropdown(T("Tema", "Theme"), { "Hot Pink Void", "Cyber Cyan", "Midnight Purple" }, function() return state.Settings.ThemeName end, function(v)
+    appSec:AddDropdown(T("Tema Listesi", "Theme List"), { "Cyber Cyan", "Midnight Purple", "Hot Pink Void" }, function() return state.Settings.ThemeName end, function(v)
         win:ApplyTheme(v)
     end)
-    appSec:AddDropdown(T("Yazı Tipi", "Font"), { "Gotham", "Fantasy", "Code", "Ubuntu" }, function() return state.Settings.FontFace end, function(v)
+    appSec:AddDropdown(T("Yazı Tipi", "Font Face"), { "Gotham", "Fantasy", "Code", "Ubuntu" }, function() return state.Settings.FontFace end, function(v)
         win:ApplyFont(v)
+    end)
+
+    local cfgSec = setTab:AddSection("Right", T("Ayar Profilleri (Config)", "Configs"))
+    local cfgName = "westbound"
+    local shareCodeInput = ""
+    cfgSec:AddTextBox(T("Profil Adı", "Config Name"), "westbound", function() return cfgName end, function(v) cfgName = v end)
+    cfgSec:AddButton(T("Kaydet", "Save"), function()
+        if Resolver.Caps.HasFiles then
+            local json = Config.ExportJSON(state)
+            pcall(writefile, "lunar_westbound_" .. cfgName .. ".json", json)
+            win.PushNotification(T("Kaydedildi: ", "Saved: ") .. cfgName)
+        else
+            win.PushNotification(T("Dosya API yok; Paylaşım Kodu kullan", "File API unavailable; use Share Code"))
+        end
+    end)
+    cfgSec:AddButton(T("Yükle", "Load"), function()
+        if Resolver.Caps.HasFiles then
+            local fname = "lunar_westbound_" .. cfgName .. ".json"
+            if isfile(fname) then
+                local ok = Config.ImportJSON(state, readfile(fname))
+                win.PushNotification(ok and (T("Yüklendi: ", "Loaded: ") .. cfgName) or T("Yükleme başarısız", "Load failed"))
+            else
+                win.PushNotification(T("Profil bulunamadı: ", "Config not found: ") .. fname)
+            end
+        end
+    end)
+    local setShareBox = cfgSec:AddTextBox(T("Paylaşım Kodu", "Share Code"), T("kodu yapıştır...", "paste code..."), function() return shareCodeInput end, function(v) shareCodeInput = v end)
+    cfgSec:AddButton(T("Kodumu Kopyala", "Copy My Code"), function()
+        local code = Config.Base64Encode(Config.ExportJSON(state))
+        setShareBox(code)
+        if Resolver.Caps.HasClipboard then
+            pcall(setclipboard, code)
+            win.PushNotification(T("Paylaşım kodu panoya kopyalandı", "Share code copied to clipboard"))
+        end
+    end)
+    cfgSec:AddButton(T("Kodu Uygula", "Apply Code"), function()
+        if shareCodeInput ~= "" then
+            local ok = Config.ImportJSON(state, Config.Base64Decode(shareCodeInput))
+            win.PushNotification(ok and T("Profil aktarıldı", "Config imported") or T("Geçersiz kod", "Invalid code"))
+        end
+    end)
+    cfgSec:AddButton(T("Tüm Ayarları Sıfırla", "Reset All Settings"), function()
+        local def = Config.CreateDefaultState()
+        for k, v in pairs(def) do
+            state[k] = v
+        end
+        buildUI(T("Ayarlar", "Settings"))
+        win.PushNotification(T("Tüm ayarlar sıfırlandı", "All settings reset"))
     end)
 end
 
--- Keyless immediate startup
-local combatHandle = Combat.Init(state, connections)
-local visualsHandle = Visuals.Init(state, connections)
+combatHandle = Combat.Init(state, connections)
+visualsHandle = Visuals.Init(state, connections)
+worldHandle = WorldExtra.Init(state, connections)
 table.insert(cleanupCallbacks, combatHandle.Cleanup)
 table.insert(cleanupCallbacks, visualsHandle.Cleanup)
+table.insert(cleanupCallbacks, worldHandle.Cleanup)
 buildUI(T("Nişan", "Aim"))
 
 table.insert(connections, UserInputService.InputBegan:Connect(function(input, gp)
