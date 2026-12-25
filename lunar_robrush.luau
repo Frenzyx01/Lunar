@@ -86,8 +86,8 @@ function Config.CreateDefaultState()
         },
 
         Aim = {
-            -- Silent Aim (Sadece Kafa)
-            SilentAim = true,
+            -- Silent Aim (Lazy hook when toggled ON for Solara stability)
+            SilentAim = false,
             AimPart = "Head", -- "Head", "Smart", "Chest", "Random"
             SilentFOV = 0, -- 0 = Tüm Ekran (Yere sıksan bile kafaya gider)
             SilentPrediction = 0.03,
@@ -2560,8 +2560,12 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
         targetMarker.Visible = false
     end
 
-    -- Silent Aim Hooks
-    if Resolver.Caps.HasHookMetamethod and Resolver.Caps.HasCheckCaller then
+    -- Lazy Silent Aim Hooks (only installed when SilentAim is enabled for Solara stability)
+    local hookInstalled = false
+    local function ensureSilentHook()
+        if hookInstalled then return end
+        if not (Resolver.Caps.HasHookMetamethod and Resolver.Caps.HasCheckCaller) then return end
+        hookInstalled = true
         local okHook = pcall(function()
             oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
                 local method = getnamecallmethod()
@@ -2640,6 +2644,7 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
 
         -- 1. Silent Aim target update
         if state.Aim.SilentAim then
+            ensureSilentHook()
             local part, _, screenVec = Combat.FindBestTarget(
                 state,
                 state.Aim.SilentFOV,
@@ -3526,10 +3531,10 @@ local function buildUI(targetTab: string?)
     radarSec:AddSlider(T("Menzil (stud)", "Range (studs)"), 100, 2000, 50, function() return state.Visuals.RadarRange end, function(v) state.Visuals.RadarRange = v end)
 end
 
-local combatHandle = Combat.Init(state, connections)
-local visualsHandle = Visuals.Init(state, connections)
-table.insert(cleanupCallbacks, combatHandle.Cleanup)
-table.insert(cleanupCallbacks, visualsHandle.Cleanup)
+local okC, combatHandle = pcall(Combat.Init, state, connections)
+local okV, visualsHandle = pcall(Visuals.Init, state, connections)
+if okC and combatHandle then table.insert(cleanupCallbacks, combatHandle.Cleanup) end
+if okV and visualsHandle then table.insert(cleanupCallbacks, visualsHandle.Cleanup) end
 buildUI(T("Nişan", "Aim"))
 
 table.insert(connections, UserInputService.InputBegan:Connect(function(input, gp)
