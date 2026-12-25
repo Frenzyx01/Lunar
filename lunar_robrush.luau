@@ -89,12 +89,13 @@ function Config.CreateDefaultState()
             AlwaysLock = false,
             AimPart = "Head", -- "Head", "Smart", "Chest"
             CameraFOV = 240,
-            CameraSmoothing = 14,
+            CameraSmoothing = 0, -- Instant sticky lock like Westbound
             CameraPrediction = 0.03,
-            CameraMaxDistance = 400,
+            CameraMaxDistance = 350,
             CameraKeybind = "MouseButton2",
             CameraHoldMode = true,
-            VisibleOnly = true,
+            VisibleOnly = false,
+            StandingTargetsFirst = true,
             TargetPlayers = true,
             TargetNPCs = true,
             IgnoreDowned = true,
@@ -112,14 +113,14 @@ function Config.CreateDefaultState()
             HealthText = false,
             Names = true,
             Distance = true,
-            RoleTag = true,
+            RoleTag = false,
             WeaponIcon = true,
-            Chams = false, -- Disabled for zero-ban safety (no Highlight injection)
-            Skeleton = true,
-            HeadDot = true,
-            OffScreenArrows = true,
+            Chams = false,
+            Skeleton = false,
+            HeadDot = false,
+            OffScreenArrows = false,
             MaxDistance = 1200,
-            TextSize = 14,
+            TextSize = 13,
             ShowPlayers = true,
             ShowNPCs = true,
 
@@ -2203,7 +2204,7 @@ function Combat.Init(state: any, connections: { RBXScriptConnection })
 
         local bestPart: BasePart? = nil
         local bestModel: Model? = nil
-        local bestDist = (fovRadius > 0) and fovRadius or math.huge
+        local bestScore = math.huge
 
         local candidates: { Model } = {}
         if state.Aim.TargetPlayers then
@@ -2232,11 +2233,19 @@ function Combat.Init(state: any, connections: { RBXScriptConnection })
                             local sp, onScreen = camera:WorldToViewportPoint(part.Position)
                             if onScreen and sp.Z > 0 then
                                 local d = (Vector2.new(sp.X, sp.Y) - refPoint).Magnitude
-                                if d < bestDist then
-                                    if not state.Aim.VisibleOnly or isVisible(camera.CFrame.Position, part, model) then
-                                        bestDist = d
-                                        bestPart = part
-                                        bestModel = model
+                                local limit = (fovRadius > 0) and fovRadius or math.huge
+                                if d < limit then
+                                    local speed = root.AssemblyLinearVelocity.Magnitude
+                                    local score = d
+                                    if state.Aim.StandingTargetsFirst and speed < 2.0 then
+                                        score = d * 0.65
+                                    end
+                                    if score < bestScore then
+                                        if not state.Aim.VisibleOnly or isVisible(camera.CFrame.Position, part, model) then
+                                            bestScore = score
+                                            bestPart = part
+                                            bestModel = model
+                                        end
                                     end
                                 end
                             end
@@ -2249,7 +2258,7 @@ function Combat.Init(state: any, connections: { RBXScriptConnection })
         return bestPart, bestModel
     end
 
-    RunService:BindToRenderStep("LunarRobRushAim", Enum.RenderPriority.Camera.Value + 2, function()
+    RunService:BindToRenderStep("LunarRobRushAim", Enum.RenderPriority.Camera.Value + 5, function()
         local camera = Workspace.CurrentCamera
         if not camera then return end
 
@@ -2311,10 +2320,10 @@ function Combat.Init(state: any, connections: { RBXScriptConnection })
         if camTarget then
             local predPos = camTarget.Position + (camTarget.AssemblyLinearVelocity * state.Aim.CameraPrediction)
             local desiredCF = CFrame.lookAt(camera.CFrame.Position, predPos)
-            if state.Aim.CameraSmoothing <= 1 then
+            if shootSnap or state.Aim.CameraSmoothing <= 1 then
                 camera.CFrame = desiredCF
             else
-                local alpha = math.clamp(1 - (state.Aim.CameraSmoothing / 105), 0.14, 1)
+                local alpha = math.clamp(1 - (state.Aim.CameraSmoothing / 105), 0.18, 1)
                 camera.CFrame = camera.CFrame:Lerp(desiredCF, alpha)
             end
         end
@@ -2771,7 +2780,7 @@ function Visuals.Init(state: table, connections: { RBXScriptConnection })
                     esp.Name.Position = Vector2.new(rootScreen.X, topOffset)
                     esp.Name.Color = vCfg.NameColor
                     esp.Name.Visible = true
-                    topOffset = topOffset - 13
+                    topOffset = topOffset - 16
                 else
                     esp.Name.Visible = false
                 end
