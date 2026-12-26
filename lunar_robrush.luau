@@ -87,8 +87,8 @@ function Config.CreateDefaultState()
 
         Aim = {
             -- Silent Aim (Lazy hook when toggled ON for Solara stability)
-            SilentAim = false,
-            Wallbang = false,
+            SilentAim = true,
+            Wallbang = true,
             AimPart = "Head", -- "Head", "Smart", "Chest", "Random"
             SilentFOV = 0, -- 0 = Tüm Ekran (Yere sıksan bile kafaya gider)
             SilentPrediction = 0.03,
@@ -1770,6 +1770,118 @@ function UI.CreateWindow(state: table, connections: { RBXScriptConnection }, onU
                 end))
             end
 
+            function secApi:AddPlayerSelector(label: string, getter: () -> string, setter: (string) -> (), onChange: ((string) -> ())?)
+                local PlayersSvc = game:GetService("Players")
+                local row = Instance.new("Frame")
+                row.Size = UDim2.new(1, 0, 0, 0)
+                row.AutomaticSize = Enum.AutomaticSize.Y
+                row.BackgroundTransparency = 1
+                row.Parent = card
+                table.insert(controlItems, { Tab = name, Label = label, Frame = row })
+
+                local rowLayout = Instance.new("UIListLayout")
+                rowLayout.Padding = UDim.new(0, 3)
+                rowLayout.Parent = row
+
+                local lbl = Instance.new("TextLabel")
+                lbl.Size = UDim2.new(1, 0, 0, 16)
+                lbl.BackgroundTransparency = 1
+                lbl.Font = currentFont
+                lbl.Text = label
+                lbl.TextSize = 11
+                lbl.TextColor3 = theme.TextPrimary
+                lbl.TextXAlignment = Enum.TextXAlignment.Left
+                lbl.Parent = row
+
+                local btn = Instance.new("TextButton")
+                btn.Size = UDim2.new(1, 0, 0, 22)
+                btn.BackgroundColor3 = theme.Sidebar
+                btn.Font = Enum.Font.Gotham
+                btn.TextSize = 11
+                btn.TextColor3 = theme.TextPrimary
+                btn.Parent = row
+                makeCorner(btn, 5)
+                makeStroke(btn, theme.Border, 1, 0.3)
+
+                local listFrame = Instance.new("ScrollingFrame")
+                listFrame.Size = UDim2.new(1, 0, 0, 118)
+                listFrame.BackgroundColor3 = theme.Sidebar
+                listFrame.BorderSizePixel = 0
+                listFrame.ScrollBarThickness = 4
+                listFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+                listFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+                listFrame.Visible = false
+                listFrame.Parent = row
+                makeCorner(listFrame, 5)
+                makeStroke(listFrame, theme.Border, 1, 0.3)
+
+                local listLayout = Instance.new("UIListLayout")
+                listLayout.Padding = UDim.new(0, 2)
+                listLayout.Parent = listFrame
+                makePadding(listFrame, 4, 4, 4, 4)
+
+                local function refreshBtn()
+                    local cur = getter()
+                    if cur == "" then
+                        btn.Text = "Tümü (Hedef Yok)  v"
+                    else
+                        btn.Text = cur .. "  v"
+                    end
+                end
+                refreshBtn()
+
+                local function populate()
+                    for _, ch in ipairs(listFrame:GetChildren()) do
+                        if ch:IsA("TextButton") then
+                            ch:Destroy()
+                        end
+                    end
+                    local items: { { label: string, value: string } } = {
+                        { label = "Tümü (Seçili Hedef Yok)", value = "" },
+                    }
+                    local plist = {}
+                    for _, p in ipairs(PlayersSvc:GetPlayers()) do
+                        if p ~= PlayersSvc.LocalPlayer then
+                            table.insert(plist, p)
+                        end
+                    end
+                    table.sort(plist, function(a, b) return a.Name:lower() < b.Name:lower() end)
+                    for _, p in ipairs(plist) do
+                        local disp = (p.DisplayName ~= p.Name) and (p.DisplayName .. " (@" .. p.Name .. ")") or p.Name
+                        table.insert(items, { label = disp, value = p.Name })
+                    end
+                    local cur = getter()
+                    for _, item in ipairs(items) do
+                        local optBtn = Instance.new("TextButton")
+                        optBtn.Size = UDim2.new(1, -4, 0, 20)
+                        optBtn.BackgroundColor3 = (item.value == cur) and theme.Accent or theme.Card
+                        optBtn.Font = Enum.Font.Gotham
+                        optBtn.Text = item.label
+                        optBtn.TextSize = 11
+                        optBtn.TextColor3 = theme.TextPrimary
+                        optBtn.TextXAlignment = Enum.TextXAlignment.Left
+                        optBtn.Parent = listFrame
+                        makeCorner(optBtn, 4)
+                        makePadding(optBtn, 0, 6, 0, 6)
+                        optBtn.MouseButton1Click:Connect(function()
+                            setter(item.value)
+                            refreshBtn()
+                            listFrame.Visible = false
+                            if onChange then
+                                onChange(item.value)
+                            end
+                        end)
+                    end
+                end
+
+                table.insert(connections, btn.MouseButton1Click:Connect(function()
+                    listFrame.Visible = not listFrame.Visible
+                    if listFrame.Visible then
+                        populate()
+                    end
+                end))
+            end
+
             function secApi:AddKeybind(label: string, getter: () -> string, setter: (string) -> ())
                 local row = Instance.new("Frame")
                 row.Size = UDim2.new(1, 0, 0, 24)
@@ -2633,6 +2745,23 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
                         args[1] = newRay
                         return oldNamecall(self, table.unpack(args))
                     end
+                elseif self == Workspace and method == "Spherecast" and typeof(args[1]) == "Vector3" and typeof(args[3]) == "Vector3" then
+                    local origin = args[1]
+                    local dirMag = args[3].Magnitude
+                    local pred = state.Aim.SilentPrediction
+                    if pred <= 0 then
+                        pred = math.clamp((currentSilentTarget.Position - origin).Magnitude / 1000, 0.02, 0.14)
+                    end
+                    local predictedPos = currentSilentTarget.Position + (currentSilentTarget.AssemblyLinearVelocity * pred)
+                    args[3] = (predictedPos - origin).Unit * math.max(dirMag, (predictedPos - origin).Magnitude + 5)
+                    if state.Aim.Wallbang then
+                        local wbParams = RaycastParams.new()
+                        wbParams.FilterType = Enum.RaycastFilterType.Include
+                        wbParams.FilterDescendantsInstances = { currentSilentTarget.Parent or currentSilentTarget }
+                        wbParams.IgnoreWater = true
+                        args[4] = wbParams
+                    end
+                    return oldNamecall(self, table.unpack(args))
                 elseif self == Workspace.CurrentCamera and (method == "ScreenPointToRay" or method == "ViewportPointToRay") then
                     local camPos = Workspace.CurrentCamera.CFrame.Position
                     local pred = (state.Aim.SilentPrediction > 0) and state.Aim.SilentPrediction or 0.03
@@ -2717,12 +2846,13 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
         end
 
         -- 1. Silent Aim target update
-        if state.Aim.SilentAim then
+        if state.Aim.SilentAim or state.Aim.Wallbang then
             ensureSilentHook()
+            local silentDist = state.Aim.Wallbang and 0 or state.Aim.CameraMaxDistance
             local part, _, screenVec = Combat.FindBestTarget(
                 state,
                 state.Aim.SilentFOV,
-                state.Aim.CameraMaxDistance,
+                silentDist,
                 state.Aim.VisibleOnly and not state.Aim.Wallbang,
                 state.Aim.AimPart,
                 nil
@@ -3641,7 +3771,7 @@ local function buildUI(targetTab: string?)
 
     local focusSec = aimTab:AddSection("Right", T("Hedef Odak & Öldürme", "Focus Target & Combat"))
     local focusStatusLbl: any = nil
-    focusSec:AddTextBox(T("Hedef Oyuncu (İsim)", "Target Player"), T("İsim yaz...", "Type name..."), function() return state.Aim.FocusTargetName end, function(v) state.Aim.FocusTargetName = v end)
+    focusSec:AddPlayerSelector(T("Hedef Oyuncu Seç", "Select Target Player"), function() return state.Aim.FocusTargetName end, function(v) state.Aim.FocusTargetName = v end)
     focusSec:AddToggle(T("Sadece Bu Oyuncuyu Hedefle", "Only Target This Player"), function() return state.Aim.FocusTargetOnly end, function(v) state.Aim.FocusTargetOnly = v end)
     focusSec:AddToggle(T("Otomatik Ateş (Triggerbot)", "Triggerbot"), function() return state.Aim.Triggerbot end, function(v) state.Aim.Triggerbot = v end)
     focusSec:AddToggle(T("Hızlı Ateş (Rapid Fire)", "Rapid Fire"), function() return state.Aim.RapidFire end, function(v)
