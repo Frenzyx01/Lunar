@@ -94,7 +94,7 @@ function Config.CreateDefaultState()
             SilentPrediction = 0.03,
             ShowFOVCircle = true,
             TargetMarker = false,
-            VisibleOnly = true,
+            VisibleOnly = false,
             StandingTargetsFirst = true,
             TargetPlayers = true,
             TargetNPCs = true,
@@ -125,12 +125,12 @@ function Config.CreateDefaultState()
             FocusTargetName = "",
             FocusTargetOnly = false,
 
-            -- Camera Aimbot (Hızlı & Doğal Kilit - Belli Etmez)
+            -- Camera Aimbot (Eski Hali - Güçlü Kilitlenme)
             CameraAimbot = true,
-            SnapOnShoot = true, -- Sol tıkla ateş ederken kafaya kilitler
+            SnapOnShoot = true, -- Sol tıkla ateş ederken anında kafaya kilitler
             AlwaysLock = false, -- Mobil için tuşsuz sürekli kilitlenme
-            CameraFOV = 220,
-            CameraSmoothing = 14,
+            CameraFOV = 240,
+            CameraSmoothing = 0,
             CameraPrediction = 0.03,
             CameraMaxStep = 500,
             CameraMaxDistance = 350, -- 0 = Sınırsız
@@ -3130,7 +3130,7 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
         if camTarget then
             local predPos = camTarget.Position + (camTarget.AssemblyLinearVelocity * state.Aim.CameraPrediction)
             local desiredCF = CFrame.lookAt(camera.CFrame.Position, predPos)
-            if state.Aim.CameraSmoothing <= 1 then
+            if shootSnap or state.Aim.CameraSmoothing <= 1 then
                 camera.CFrame = desiredCF
             else
                 local alpha = math.clamp(1 - (state.Aim.CameraSmoothing / 105), 0.05, 1)
@@ -3864,9 +3864,9 @@ local function buildUI(targetTab: string?)
         state.Aim.CameraAimbot = true
         state.Aim.SnapOnShoot = true
         state.Aim.AlwaysLock = false
-        state.Aim.VisibleOnly = true
-        state.Aim.CameraFOV = 220
-        state.Aim.CameraSmoothing = 14
+        state.Aim.VisibleOnly = false
+        state.Aim.CameraFOV = 240
+        state.Aim.CameraSmoothing = 0
         state.Player.NoClipEnabled = false
         buildUI(T("Nişan", "Aim"))
     end)
