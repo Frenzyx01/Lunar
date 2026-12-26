@@ -125,12 +125,12 @@ function Config.CreateDefaultState()
             FocusTargetName = "",
             FocusTargetOnly = false,
 
-            -- Camera Aimbot (Legit Yumuşak Takip - Belli Etmez)
+            -- Camera Aimbot (Hızlı & Doğal Kilit - Belli Etmez)
             CameraAimbot = true,
-            SnapOnShoot = false, -- Anlık kilitlenme kapalı (sadece sağ tıkla yumuşak takip)
+            SnapOnShoot = true, -- Sol tıkla ateş ederken kafaya kilitler
             AlwaysLock = false, -- Mobil için tuşsuz sürekli kilitlenme
-            CameraFOV = 130,
-            CameraSmoothing = 65,
+            CameraFOV = 220,
+            CameraSmoothing = 14,
             CameraPrediction = 0.03,
             CameraMaxStep = 500,
             CameraMaxDistance = 350, -- 0 = Sınırsız
@@ -3130,7 +3130,7 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
         if camTarget then
             local predPos = camTarget.Position + (camTarget.AssemblyLinearVelocity * state.Aim.CameraPrediction)
             local desiredCF = CFrame.lookAt(camera.CFrame.Position, predPos)
-            if shootSnap or state.Aim.CameraSmoothing <= 1 then
+            if state.Aim.CameraSmoothing <= 1 then
                 camera.CFrame = desiredCF
             else
                 local alpha = math.clamp(1 - (state.Aim.CameraSmoothing / 105), 0.05, 1)
@@ -3862,11 +3862,11 @@ local function buildUI(targetTab: string?)
         state.Aim.Wallbang = false
         state.Aim.HeadHitboxExpander = false
         state.Aim.CameraAimbot = true
-        state.Aim.SnapOnShoot = false
+        state.Aim.SnapOnShoot = true
         state.Aim.AlwaysLock = false
         state.Aim.VisibleOnly = true
-        state.Aim.CameraFOV = 130
-        state.Aim.CameraSmoothing = 65
+        state.Aim.CameraFOV = 220
+        state.Aim.CameraSmoothing = 14
         state.Player.NoClipEnabled = false
         buildUI(T("Nişan", "Aim"))
     end)
