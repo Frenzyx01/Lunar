@@ -88,9 +88,9 @@ function Config.CreateDefaultState()
         Aim = {
             -- Silent Aim (Lazy hook when toggled ON for Solara stability)
             SilentAim = true,
-            Wallbang = true,
+            Wallbang = false,
             AimPart = "Head", -- "Head", "Smart", "Chest", "Random"
-            SilentFOV = 0, -- 0 = Tüm Ekran (Yere sıksan bile kafaya gider)
+            SilentFOV = 240, -- CameraFOV ile uyumlu (0 = Tüm Ekran)
             SilentPrediction = 0.03,
             ShowFOVCircle = true,
             TargetMarker = true,
@@ -2746,7 +2746,7 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
                             end
                         end
 
-                        if hasTargetRef and myPos then
+                        if hasTargetRef and myPos and not isLineOfSightClear(myPos, currentSilentTarget, targetChar) then
                             local modified = false
                             for i = 1, #args do
                                 local a = args[i]
@@ -2782,7 +2782,7 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
                         if state.Aim.Wallbang then
                             local wbParams = RaycastParams.new()
                             wbParams.FilterType = Enum.RaycastFilterType.Include
-                            wbParams.FilterDescendantsInstances = { currentSilentTarget.Parent or currentSilentTarget }
+                            wbParams.FilterDescendantsInstances = { currentSilentTarget }
                             wbParams.IgnoreWater = true
                             args[3] = wbParams
                         end
@@ -2795,7 +2795,7 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
                         local predictedPos = currentSilentTarget.Position + (currentSilentTarget.AssemblyLinearVelocity * pred)
                         local newRay = Ray.new(origin, (predictedPos - origin).Unit * math.max(ray.Direction.Magnitude, 500))
                         if state.Aim.Wallbang then
-                            return Workspace:FindPartOnRayWithWhitelist(newRay, { currentSilentTarget.Parent or currentSilentTarget })
+                            return Workspace:FindPartOnRayWithWhitelist(newRay, { currentSilentTarget })
                         end
                         args[1] = newRay
                         return oldNamecall(self, table.unpack(args))
@@ -2812,7 +2812,7 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
                     if state.Aim.Wallbang then
                         local wbParams = RaycastParams.new()
                         wbParams.FilterType = Enum.RaycastFilterType.Include
-                        wbParams.FilterDescendantsInstances = { currentSilentTarget.Parent or currentSilentTarget }
+                        wbParams.FilterDescendantsInstances = { currentSilentTarget }
                         wbParams.IgnoreWater = true
                         args[4] = wbParams
                     end
@@ -2903,15 +2903,30 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
         -- 1. Silent Aim target update
         if state.Aim.SilentAim or state.Aim.Wallbang then
             ensureSilentHook()
-            local silentDist = state.Aim.Wallbang and 0 or state.Aim.CameraMaxDistance
-            local part, _, screenVec = Combat.FindBestTarget(
-                state,
-                state.Aim.SilentFOV,
-                silentDist,
-                state.Aim.VisibleOnly and not state.Aim.Wallbang,
-                state.Aim.AimPart,
-                nil
-            )
+            local part: BasePart? = nil
+            local screenVec: Vector2? = nil
+            if lockedCamModel and lockedCamModel.Parent then
+                local camPart = Resolver.ResolveAimPart(lockedCamModel, state.Aim.AimPart, camera)
+                if camPart then
+                    local sp, onScr = camera:WorldToViewportPoint(camPart.Position)
+                    if onScr and sp.Z > 0 then
+                        part = camPart
+                        screenVec = Vector2.new(sp.X, sp.Y)
+                    end
+                end
+            end
+            if not part then
+                local foundPart, _, foundScreen = Combat.FindBestTarget(
+                    state,
+                    state.Aim.SilentFOV,
+                    state.Aim.CameraMaxDistance,
+                    state.Aim.VisibleOnly and not state.Aim.Wallbang,
+                    state.Aim.AimPart,
+                    nil
+                )
+                part = foundPart
+                screenVec = foundScreen
+            end
             currentSilentTarget = part
             currentSilentScreen = screenVec
         else
