@@ -2911,9 +2911,10 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
             return
         end
 
-        root.AssemblyLinearVelocity = Vector3.zero
-        root.AssemblyAngularVelocity = Vector3.new(0, 9000, 0)
-        root.CFrame = CFrame.new(tRoot.Position + tRoot.AssemblyLinearVelocity * 0.08)
+        local jitter = Vector3.new(math.random(-15, 15) * 0.05, math.random(-10, 10) * 0.05, math.random(-15, 15) * 0.05)
+        root.AssemblyLinearVelocity = Vector3.new(0, -80, 0)
+        root.AssemblyAngularVelocity = Vector3.new(12000, 14000, 12000)
+        root.CFrame = CFrame.new(tRoot.Position + (tRoot.AssemblyLinearVelocity * 0.08) + jitter)
     end))
 
     -- Auto-refresh gun mods every 2s when any gun mod is enabled
