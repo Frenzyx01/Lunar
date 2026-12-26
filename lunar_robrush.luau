@@ -2865,31 +2865,80 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
         end
     end))
 
-    -- Safe Stepped NoClip (pure CanCollide = false with backup/restore; no speed/fly/CFrame edits)
-    local savedCanCollide: { [BasePart]: boolean } = {}
+    -- Safe World-Wall NoClip (never touches Character.CanCollide; temporarily disables wall parts in MoveDirection)
+    local savedWallCollide: { [BasePart]: { orig: boolean, expireAt: number } } = {}
     local function restoreNoClip()
-        for part, orig in pairs(savedCanCollide) do
+        for part, info in pairs(savedWallCollide) do
             if part and part.Parent then
-                pcall(function() part.CanCollide = orig end)
+                pcall(function() part.CanCollide = info.orig end)
             end
         end
-        table.clear(savedCanCollide)
+        table.clear(savedWallCollide)
     end
     table.insert(connections, RunService.Stepped:Connect(function()
-        if state.Player.NoClipEnabled then
-            local char = LocalPlayer and LocalPlayer.Character
-            if char then
-                for _, d in ipairs(char:GetDescendants()) do
-                    if d:IsA("BasePart") and d.CanCollide then
-                        if savedCanCollide[d] == nil then
-                            savedCanCollide[d] = true
+        local now = os.clock()
+        for part, info in pairs(savedWallCollide) do
+            if not part or not part.Parent or now >= info.expireAt or not state.Player.NoClipEnabled then
+                if part and part.Parent then
+                    pcall(function() part.CanCollide = info.orig end)
+                end
+                savedWallCollide[part] = nil
+            end
+        end
+
+        if not state.Player.NoClipEnabled then
+            return
+        end
+
+        local char = LocalPlayer and LocalPlayer.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+        if not char or not hum or hum.Health <= 0 or not root then
+            return
+        end
+
+        local move = Vector3.new(hum.MoveDirection.X, 0, hum.MoveDirection.Z)
+        if move.Magnitude < 0.05 then
+            return
+        end
+        local dir = move.Unit * 4.5
+
+        local exclude: { Instance } = { char }
+        for part, _ in pairs(savedWallCollide) do
+            if part and part.Parent then
+                table.insert(exclude, part)
+            end
+        end
+
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        params.FilterDescendantsInstances = exclude
+        params.IgnoreWater = true
+
+        local origins = {
+            root.Position,
+            root.Position + Vector3.new(0, 1.6, 0),
+            root.Position + Vector3.new(0, -1.0, 0),
+        }
+        for _, origin in ipairs(origins) do
+            local res = Workspace:Raycast(origin, dir, params)
+            if res and res.Instance and res.Instance:IsA("BasePart") then
+                local hitPart = res.Instance :: BasePart
+                if hitPart ~= Workspace.Terrain and hitPart.CanCollide then
+                    -- Never disable floors underneath the player's feet
+                    local topY = hitPart.Position.Y + (hitPart.Size.Y * 0.5)
+                    if topY > (root.Position.Y - 1.8) then
+                        if not savedWallCollide[hitPart] then
+                            savedWallCollide[hitPart] = { orig = true, expireAt = now + 0.35 }
+                        else
+                            savedWallCollide[hitPart].expireAt = now + 0.35
                         end
-                        d.CanCollide = false
+                        hitPart.CanCollide = false
+                        table.insert(exclude, hitPart)
+                        params.FilterDescendantsInstances = exclude
                     end
                 end
             end
-        elseif next(savedCanCollide) ~= nil then
-            restoreNoClip()
         end
     end))
 
