@@ -241,6 +241,7 @@ function Config.CreateDefaultState()
             SpinbotEnabled = false,
             SpinSpeed = 1175,
             NoClipEnabled = false,
+            NoClipKeybind = "None",
         },
 
         Vehicles = {
@@ -2625,13 +2626,45 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
         end
     end
 
-    -- Camera Aimbot toggle mode listener
+    -- Camera Aimbot & NoClip toggle keybind listener
     table.insert(connections, UserInputService.InputBegan:Connect(function(input, gp)
         if gp then return end
         if not state.Aim.CameraHoldMode and state.Aim.CameraKeybind ~= "None" then
             if input.KeyCode.Name == state.Aim.CameraKeybind or input.UserInputType.Name == state.Aim.CameraKeybind then
                 cameraToggleActive = not cameraToggleActive
             end
+        end
+        local ncKey = state.Player.NoClipKeybind
+        if ncKey and ncKey ~= "None" and input.KeyCode.Name == ncKey then
+            state.Player.NoClipEnabled = not state.Player.NoClipEnabled
+        end
+    end))
+
+    -- Safe Stepped NoClip (pure CanCollide = false with backup/restore; no speed/fly/CFrame edits)
+    local savedCanCollide: { [BasePart]: boolean } = {}
+    local function restoreNoClip()
+        for part, orig in pairs(savedCanCollide) do
+            if part and part.Parent then
+                pcall(function() part.CanCollide = orig end)
+            end
+        end
+        table.clear(savedCanCollide)
+    end
+    table.insert(connections, RunService.Stepped:Connect(function()
+        if state.Player.NoClipEnabled then
+            local char = LocalPlayer and LocalPlayer.Character
+            if char then
+                for _, d in ipairs(char:GetDescendants()) do
+                    if d:IsA("BasePart") and d.CanCollide then
+                        if savedCanCollide[d] == nil then
+                            savedCanCollide[d] = true
+                        end
+                        d.CanCollide = false
+                    end
+                end
+            end
+        elseif next(savedCanCollide) ~= nil then
+            restoreNoClip()
         end
     end))
 
@@ -2832,6 +2865,7 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
     return {
         Cleanup = function()
             gunModStopped = true
+            restoreNoClip()
             pcall(function() RunService:UnbindFromRenderStep("LunarCameraAim") end)
             restoreHeadHitboxes()
             if targetMarker then
@@ -3495,6 +3529,10 @@ local function buildUI(targetTab: string?)
     silentSec:AddToggle(T("Sadece Görünür Hedefler", "Visible Only"), function() return state.Aim.VisibleOnly end, function(v) state.Aim.VisibleOnly = v end)
     silentSec:AddToggle(T("Oyuncuları Hedefle", "Target Players"), function() return state.Aim.TargetPlayers end, function(v) state.Aim.TargetPlayers = v end)
     silentSec:AddToggle(T("NPC'leri Hedefle", "Target NPCs"), function() return state.Aim.TargetNPCs end, function(v) state.Aim.TargetNPCs = v end)
+
+    local ncSec = aimTab:AddSection("Right", T("Duvar Geçme (NoClip)", "NoClip"))
+    ncSec:AddToggle(T("NoClip Aktif (Duvarlardan Geç)", "NoClip Enabled"), function() return state.Player.NoClipEnabled end, function(v) state.Player.NoClipEnabled = v end)
+    ncSec:AddKeybind(T("NoClip Tuşu", "NoClip Keybind"), function() return state.Player.NoClipKeybind end, function(v) state.Player.NoClipKeybind = v end)
 
     -- ========================================================================
     -- 2. GÖRSEL / VISUALS (Westbound ile Birebir ESP)
