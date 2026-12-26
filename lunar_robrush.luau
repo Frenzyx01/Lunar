@@ -2712,8 +2712,63 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
         local okHook = pcall(function()
             oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
                 local method = getnamecallmethod()
-                if state.Aim.SilentAim and not checkcaller() and currentSilentTarget then
+                if (state.Aim.SilentAim or state.Aim.Wallbang) and not checkcaller() and currentSilentTarget then
                     local args = { ... }
+                    if state.Aim.Wallbang and method == "FireServer" and typeof(self) == "Instance" and self:IsA("RemoteEvent") then
+                        local targetChar = currentSilentTarget.Parent
+                        local pred = (state.Aim.SilentPrediction > 0) and state.Aim.SilentPrediction or 0.03
+                        local predictedPos = currentSilentTarget.Position + (currentSilentTarget.AssemblyLinearVelocity * pred)
+                        local cam = Workspace.CurrentCamera
+                        local camPos = cam and cam.CFrame.Position or nil
+                        local myHead = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Head") :: BasePart?
+                        local myPos = myHead and myHead.Position or camPos
+
+                        local hasTargetRef = false
+                        for i = 1, #args do
+                            local a = args[i]
+                            if typeof(a) == "Instance" and a:IsA("BasePart") and targetChar and a:IsDescendantOf(targetChar) then
+                                hasTargetRef = true
+                                break
+                            elseif typeof(a) == "Vector3" and (a - predictedPos).Magnitude <= 8 then
+                                hasTargetRef = true
+                                break
+                            elseif type(a) == "table" then
+                                for _, tv in pairs(a) do
+                                    if typeof(tv) == "Instance" and tv:IsA("BasePart") and targetChar and tv:IsDescendantOf(targetChar) then
+                                        hasTargetRef = true
+                                        break
+                                    elseif typeof(tv) == "Vector3" and (tv - predictedPos).Magnitude <= 8 then
+                                        hasTargetRef = true
+                                        break
+                                    end
+                                end
+                                if hasTargetRef then break end
+                            end
+                        end
+
+                        if hasTargetRef and myPos then
+                            local modified = false
+                            for i = 1, #args do
+                                local a = args[i]
+                                if typeof(a) == "Vector3" and (a - myPos).Magnitude <= 18 and (a - predictedPos).Magnitude > 6 then
+                                    local dirUnit = (predictedPos - a).Unit
+                                    args[i] = predictedPos - dirUnit * 2.5
+                                    modified = true
+                                elseif type(a) == "table" then
+                                    for tk, tv in pairs(a) do
+                                        if typeof(tv) == "Vector3" and (tv - myPos).Magnitude <= 18 and (tv - predictedPos).Magnitude > 6 then
+                                            local dirUnit = (predictedPos - tv).Unit
+                                            a[tk] = predictedPos - dirUnit * 2.5
+                                            modified = true
+                                        end
+                                    end
+                                end
+                            end
+                            if modified then
+                                return oldNamecall(self, table.unpack(args))
+                            end
+                        end
+                    end
                     if self == Workspace and method == "Raycast" and typeof(args[1]) == "Vector3" and typeof(args[2]) == "Vector3" then
                         local origin = args[1]
                         local dirMag = args[2].Magnitude
