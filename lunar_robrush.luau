@@ -88,6 +88,7 @@ function Config.CreateDefaultState()
         Aim = {
             -- Silent Aim (Lazy hook when toggled ON for Solara stability)
             SilentAim = false,
+            Wallbang = false,
             AimPart = "Head", -- "Head", "Smart", "Chest", "Random"
             SilentFOV = 0, -- 0 = Tüm Ekran (Yere sıksan bile kafaya gider)
             SilentPrediction = 0.03,
@@ -2611,6 +2612,13 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
                         local vel = currentSilentTarget.AssemblyLinearVelocity
                         local predictedPos = currentSilentTarget.Position + (vel * pred)
                         args[2] = (predictedPos - origin).Unit * math.max(dirMag, (predictedPos - origin).Magnitude + 5)
+                        if state.Aim.Wallbang then
+                            local wbParams = RaycastParams.new()
+                            wbParams.FilterType = Enum.RaycastFilterType.Include
+                            wbParams.FilterDescendantsInstances = { currentSilentTarget.Parent or currentSilentTarget }
+                            wbParams.IgnoreWater = true
+                            args[3] = wbParams
+                        end
                         return oldNamecall(self, table.unpack(args))
                     elseif self == Workspace and (method == "FindPartOnRay" or method == "FindPartOnRayWithIgnoreList" or method == "FindPartOnRayWithWhitelist") then
                         local ray = args[1]
@@ -2618,7 +2626,11 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
                         local origin = ray.Origin
                         local pred = (state.Aim.SilentPrediction > 0) and state.Aim.SilentPrediction or 0.03
                         local predictedPos = currentSilentTarget.Position + (currentSilentTarget.AssemblyLinearVelocity * pred)
-                        args[1] = Ray.new(origin, (predictedPos - origin).Unit * math.max(ray.Direction.Magnitude, 500))
+                        local newRay = Ray.new(origin, (predictedPos - origin).Unit * math.max(ray.Direction.Magnitude, 500))
+                        if state.Aim.Wallbang then
+                            return Workspace:FindPartOnRayWithWhitelist(newRay, { currentSilentTarget.Parent or currentSilentTarget })
+                        end
+                        args[1] = newRay
                         return oldNamecall(self, table.unpack(args))
                     end
                 elseif self == Workspace.CurrentCamera and (method == "ScreenPointToRay" or method == "ViewportPointToRay") then
@@ -2711,7 +2723,7 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
                 state,
                 state.Aim.SilentFOV,
                 state.Aim.CameraMaxDistance,
-                state.Aim.VisibleOnly,
+                state.Aim.VisibleOnly and not state.Aim.Wallbang,
                 state.Aim.AimPart,
                 nil
             )
@@ -3614,6 +3626,7 @@ local function buildUI(targetTab: string?)
 
     local silentSec = aimTab:AddSection("Right", T("Sessiz Nişan (Silent Aim - Kafa)", "Silent Aim (Head Only)"))
     silentSec:AddToggle(T("Sessiz Nişan (Silent Aim)", "Silent Aim"), function() return state.Aim.SilentAim end, function(v) state.Aim.SilentAim = v end)
+    silentSec:AddToggle(T("Duvar Arkası Vuruş (Wallbang)", "Wallbang (Through Walls)"), function() return state.Aim.Wallbang end, function(v) state.Aim.Wallbang = v end)
     silentSec:AddDropdown(T("Hedef Bölge", "Aim Part"), { "Head", "Smart", "Chest", "Random" }, function() return state.Aim.AimPart end, function(v) state.Aim.AimPart = v end)
     silentSec:AddSlider(T("Görüş Alanı (0 = Tüm Ekran)", "FOV (0 = Full Screen)"), 0, 800, 10, function() return state.Aim.SilentFOV end, function(v) state.Aim.SilentFOV = v end)
     silentSec:AddToggle(T("FOV Halkasını Göster", "Show FOV Circle"), function() return state.Aim.ShowFOVCircle end, function(v) state.Aim.ShowFOVCircle = v end)
