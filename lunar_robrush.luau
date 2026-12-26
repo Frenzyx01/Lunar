@@ -120,6 +120,10 @@ function Config.CreateDefaultState()
             TriggerbotReactionTime = 0.05,
             TriggerbotClickDelay = 0.1,
 
+            -- Focus Target (Özel Hedef Kilidi)
+            FocusTargetName = "",
+            FocusTargetOnly = false,
+
             -- Camera Aimbot (Oto Kafa Kilidi)
             CameraAimbot = true,
             SnapOnShoot = true, -- Sol tıkla ateş ederken anında kafaya kilitler
@@ -2418,12 +2422,34 @@ local function isLineOfSightClear(origin: Vector3, targetPart: BasePart, targetM
     return res == nil
 end
 
+local function matchesFocusTarget(player: Player?, query: string): boolean
+    if not player then
+        return false
+    end
+    local q = string.lower((string.gsub(query or "", "^%s*(.-)%s*$", "%1")))
+    if q == "" then
+        return false
+    end
+    if string.find(string.lower(player.Name), q, 1, true) then
+        return true
+    end
+    if string.find(string.lower(player.DisplayName), q, 1, true) then
+        return true
+    end
+    return false
+end
+
 local function shouldTargetPlayer(player: Player, state: table, roleFilter: string?): boolean
     if player == LocalPlayer then
         return false
     end
     if state.Whitelist.Active and state.Whitelist.Players[player.Name] then
         return false
+    end
+    if state.Aim.FocusTargetOnly and (state.Aim.FocusTargetName or "") ~= "" then
+        if not matchesFocusTarget(player, state.Aim.FocusTargetName) then
+            return false
+        end
     end
     local role = Resolver.GetPlayerRole(player)
     if not state.Aim.TargetCivilians and string.find(role, "CIVILIAN") then
@@ -2494,6 +2520,9 @@ function Combat.FindBestTarget(state: table, fovRadius: number, maxDist: number,
         if state.Aim.StandingTargetsFirst and hum.MoveDirection.Magnitude < 0.1 then
             score = score * 0.75
         end
+        if isPlayer and (state.Aim.FocusTargetName or "") ~= "" and matchesFocusTarget(playerObj, state.Aim.FocusTargetName) then
+            score = score * 0.01
+        end
 
         if score < bestScore then
             bestScore = score
@@ -2511,7 +2540,7 @@ function Combat.FindBestTarget(state: table, fovRadius: number, maxDist: number,
         end
     end
 
-    if state.Aim.TargetNPCs then
+    if state.Aim.TargetNPCs and not (state.Aim.FocusTargetOnly and (state.Aim.FocusTargetName or "") ~= "") then
         for _, inst in ipairs(Workspace:GetChildren()) do
             if inst:IsA("Model") and not Players:GetPlayerFromCharacter(inst) then
                 if inst:FindFirstChildOfClass("Humanoid") then
@@ -2877,6 +2906,69 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
             state.Aim.SilentAim = false
         end,
     }
+end
+
+function Combat.TeleportBehindFocusTarget(state: table): (boolean, string)
+    local query = state.Aim.FocusTargetName or ""
+    if string.gsub(query, "%s+", "") == "" then
+        return false, "Hedef ismi yazılmadı"
+    end
+    local myChar = LocalPlayer.Character
+    local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart") :: BasePart?
+    if not myRoot then
+        return false, "Karakterin bulunamadı"
+    end
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and matchesFocusTarget(player, query) then
+            local tChar = player.Character
+            local tHum = tChar and tChar:FindFirstChildOfClass("Humanoid")
+            local tRoot = tChar and tChar:FindFirstChild("HumanoidRootPart") :: BasePart?
+            if tChar and tHum and tHum.Health > 0 and tRoot then
+                local behindPos = (tRoot.CFrame * CFrame.new(0, 0, 4)).Position
+                myRoot.CFrame = CFrame.lookAt(behindPos, tRoot.Position)
+                return true, "Arkasına geçildi: " .. player.Name
+            end
+            return false, player.Name .. " canlı değil"
+        end
+    end
+    return false, "Oyuncu bulunamadı: " .. query
+end
+
+function Combat.DumpGameRemotes(): (number, string)
+    local found: { string } = {}
+    local seen: { [Instance]: boolean } = {}
+    local roots: { Instance } = {
+        game:GetService("ReplicatedStorage"),
+        Workspace,
+        LocalPlayer,
+    }
+    for _, root in ipairs(roots) do
+        pcall(function()
+            for _, inst in ipairs(root:GetDescendants()) do
+                if not seen[inst] and (inst:IsA("RemoteEvent") or inst:IsA("RemoteFunction")) then
+                    seen[inst] = true
+                    table.insert(found, string.format("[%s] %s", inst.ClassName, inst:GetFullName()))
+                end
+            end
+        end)
+    end
+    table.sort(found)
+    local text = table.concat(found, "\n")
+    if #found > 0 then
+        print("=== LUNAR ROB RUSH REMOTES (" .. tostring(#found) .. ") ===\n" .. text)
+    end
+    local copied = false
+    pcall(function()
+        local setClip = (getgenv and getgenv().setclipboard) or setclipboard or toclipboard
+        if type(setClip) == "function" then
+            setClip(text)
+            copied = true
+        end
+    end)
+    if copied then
+        return #found, tostring(#found) .. " remote kopyalandı (Ctrl+V ile yapıştır)"
+    end
+    return #found, tostring(#found) .. " remote F9 konsola yazıldı"
 end
 
 return Combat
@@ -3533,6 +3625,35 @@ local function buildUI(targetTab: string?)
     local ncSec = aimTab:AddSection("Right", T("Duvar Geçme (NoClip)", "NoClip"))
     ncSec:AddToggle(T("NoClip Aktif (Duvarlardan Geç)", "NoClip Enabled"), function() return state.Player.NoClipEnabled end, function(v) state.Player.NoClipEnabled = v end)
     ncSec:AddKeybind(T("NoClip Tuşu", "NoClip Keybind"), function() return state.Player.NoClipKeybind end, function(v) state.Player.NoClipKeybind = v end)
+
+    local focusSec = aimTab:AddSection("Right", T("Hedef Odak & Öldürme", "Focus Target & Combat"))
+    local focusStatusLbl: any = nil
+    focusSec:AddTextBox(T("Hedef Oyuncu (İsim)", "Target Player"), T("İsim yaz...", "Type name..."), function() return state.Aim.FocusTargetName end, function(v) state.Aim.FocusTargetName = v end)
+    focusSec:AddToggle(T("Sadece Bu Oyuncuyu Hedefle", "Only Target This Player"), function() return state.Aim.FocusTargetOnly end, function(v) state.Aim.FocusTargetOnly = v end)
+    focusSec:AddToggle(T("Otomatik Ateş (Triggerbot)", "Triggerbot"), function() return state.Aim.Triggerbot end, function(v) state.Aim.Triggerbot = v end)
+    focusSec:AddToggle(T("Hızlı Ateş (Rapid Fire)", "Rapid Fire"), function() return state.Aim.RapidFire end, function(v)
+        state.Aim.RapidFire = v
+        pcall(Resolver.ApplyGunMods, state.Aim)
+    end)
+    focusSec:AddToggle(T("Sekmeme & Dağılmama", "No Recoil & Spread"), function() return state.Aim.NoRecoil end, function(v)
+        state.Aim.NoRecoil = v
+        state.Aim.NoSpread = v
+        state.Aim.NoCameraShake = v
+        pcall(Resolver.ApplyGunMods, state.Aim)
+    end)
+    focusSec:AddButton(T("Hedefin Arkasına Geç (Tek Tık)", "Teleport Behind Target"), function()
+        local _, msg = Combat.TeleportBehindFocusTarget(state)
+        if focusStatusLbl and focusStatusLbl.SetText then
+            focusStatusLbl:SetText(msg)
+        end
+    end)
+    focusSec:AddButton(T("Oyun Remote'larını Tara & Kopyala", "Scan & Copy Remotes"), function()
+        local _, msg = Combat.DumpGameRemotes()
+        if focusStatusLbl and focusStatusLbl.SetText then
+            focusStatusLbl:SetText(msg)
+        end
+    end)
+    focusStatusLbl = focusSec:AddLabel(T("Durum: Hazır", "Status: Ready"))
 
     -- ========================================================================
     -- 2. GÖRSEL / VISUALS (Westbound ile Birebir ESP)
