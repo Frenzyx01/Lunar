@@ -99,9 +99,9 @@ function Config.CreateDefaultState()
             TargetNPCs = true,
             TargetCivilians = true,
 
-            -- Kafa Hitbox Büyütme (Her Executor'da Çalışır)
-            HeadHitboxExpander = true,
-            HeadHitboxSize = 7.5,
+            -- Kafa Hitbox Büyütme (Büyük hitbox sunucu tarafından reddedilebilir; varsayılan kapalı)
+            HeadHitboxExpander = false,
+            HeadHitboxSize = 2.5,
             HeadHitboxTransparency = 0.75,
 
             -- Auto Shoot
@@ -242,6 +242,8 @@ function Config.CreateDefaultState()
             SpinSpeed = 1175,
             NoClipEnabled = false,
             NoClipKeybind = "None",
+            FlingTargetName = "",
+            FlingActive = false,
         },
 
         Vehicles = {
@@ -2849,6 +2851,71 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
         end
     end)
 
+    -- Target Fling loop (spins onto named player when toggled ON, then restores origin)
+    local flingOriginCF: CFrame? = nil
+    local flingStart = 0
+    local function findPlayerByPartialName(q: string): Player?
+        local lq = string.lower((q or ""):gsub("^%s*(.-)%s*$", "%1"))
+        if lq == "" then return nil end
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer then
+                if string.find(string.lower(p.Name), lq, 1, true) or string.find(string.lower(p.DisplayName), lq, 1, true) then
+                    return p
+                end
+            end
+        end
+        return nil
+    end
+
+    table.insert(connections, RunService.Heartbeat:Connect(function()
+        if not state.Player.FlingActive then
+            if flingOriginCF then
+                local char = LocalPlayer and LocalPlayer.Character
+                local _, root = Resolver.GetCharacterParts(char)
+                if root then
+                    root.AssemblyAngularVelocity = Vector3.zero
+                    root.AssemblyLinearVelocity = Vector3.zero
+                    root.CFrame = flingOriginCF
+                end
+                flingOriginCF = nil
+            end
+            return
+        end
+
+        local char = LocalPlayer and LocalPlayer.Character
+        local hum, root = Resolver.GetCharacterParts(char)
+        if not hum or not root or hum.Health <= 0 then
+            state.Player.FlingActive = false
+            flingOriginCF = nil
+            return
+        end
+
+        if not flingOriginCF then
+            flingOriginCF = root.CFrame
+            flingStart = os.clock()
+        end
+
+        if (os.clock() - flingStart) >= 3.5 then
+            state.Player.FlingActive = false
+            return
+        end
+
+        local targetP = findPlayerByPartialName(state.Player.FlingTargetName)
+        if not targetP or not targetP.Character then
+            state.Player.FlingActive = false
+            return
+        end
+        local tHum, tRoot = Resolver.GetCharacterParts(targetP.Character)
+        if not tHum or not tRoot or tHum.Health <= 0 then
+            state.Player.FlingActive = false
+            return
+        end
+
+        root.AssemblyLinearVelocity = Vector3.zero
+        root.AssemblyAngularVelocity = Vector3.new(0, 9000, 0)
+        root.CFrame = CFrame.new(tRoot.Position + tRoot.AssemblyLinearVelocity * 0.08)
+    end))
+
     -- Auto-refresh gun mods every 2s when any gun mod is enabled
     local gunModStopped = false
     task.spawn(function()
@@ -3533,6 +3600,10 @@ local function buildUI(targetTab: string?)
     local ncSec = aimTab:AddSection("Right", T("Duvar Geçme (NoClip)", "NoClip"))
     ncSec:AddToggle(T("NoClip Aktif (Duvarlardan Geç)", "NoClip Enabled"), function() return state.Player.NoClipEnabled end, function(v) state.Player.NoClipEnabled = v end)
     ncSec:AddKeybind(T("NoClip Tuşu", "NoClip Keybind"), function() return state.Player.NoClipKeybind end, function(v) state.Player.NoClipKeybind = v end)
+
+    local flingSec = aimTab:AddSection("Right", T("Hedef Fling (İsim Yaz • Riskli)", "Target Fling (Risky)"))
+    flingSec:AddTextBox(T("Oyuncu Adı", "Player Name"), T("isim yaz...", "type name..."), function() return state.Player.FlingTargetName end, function(v) state.Player.FlingTargetName = v end)
+    flingSec:AddToggle(T("Fling Başlat (3.5sn)", "Start Fling (3.5s)"), function() return state.Player.FlingActive end, function(v) state.Player.FlingActive = v end)
 
     -- ========================================================================
     -- 2. GÖRSEL / VISUALS (Westbound ile Birebir ESP)
