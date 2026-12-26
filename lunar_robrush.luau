@@ -86,15 +86,15 @@ function Config.CreateDefaultState()
         },
 
         Aim = {
-            -- Silent Aim (Lazy hook when toggled ON for Solara stability)
-            SilentAim = true,
+            -- Silent Aim (Varsayılan kapalı - sadece gerektiğinde aç, anti-cheat hook riskini sıfırlar)
+            SilentAim = false,
             Wallbang = false,
             AimPart = "Head", -- "Head", "Smart", "Chest", "Random"
-            SilentFOV = 240, -- CameraFOV ile uyumlu (0 = Tüm Ekran)
+            SilentFOV = 130,
             SilentPrediction = 0.03,
             ShowFOVCircle = true,
-            TargetMarker = true,
-            VisibleOnly = false,
+            TargetMarker = false,
+            VisibleOnly = true,
             StandingTargetsFirst = true,
             TargetPlayers = true,
             TargetNPCs = true,
@@ -125,12 +125,12 @@ function Config.CreateDefaultState()
             FocusTargetName = "",
             FocusTargetOnly = false,
 
-            -- Camera Aimbot (Oto Kafa Kilidi)
+            -- Camera Aimbot (Legit Yumuşak Takip - Belli Etmez)
             CameraAimbot = true,
-            SnapOnShoot = true, -- Sol tıkla ateş ederken anında kafaya kilitler
+            SnapOnShoot = false, -- Anlık kilitlenme kapalı (sadece sağ tıkla yumuşak takip)
             AlwaysLock = false, -- Mobil için tuşsuz sürekli kilitlenme
-            CameraFOV = 240,
-            CameraSmoothing = 0,
+            CameraFOV = 130,
+            CameraSmoothing = 65,
             CameraPrediction = 0.03,
             CameraMaxStep = 500,
             CameraMaxDistance = 350, -- 0 = Sınırsız
@@ -3133,7 +3133,7 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
             if shootSnap or state.Aim.CameraSmoothing <= 1 then
                 camera.CFrame = desiredCF
             else
-                local alpha = math.clamp(1 - (state.Aim.CameraSmoothing / 105), 0.18, 1)
+                local alpha = math.clamp(1 - (state.Aim.CameraSmoothing / 105), 0.05, 1)
                 camera.CFrame = camera.CFrame:Lerp(desiredCF, alpha)
             end
         end
@@ -3856,7 +3856,20 @@ local function buildUI(targetTab: string?)
     -- ========================================================================
     local aimTab = win:CreateTab(T("Nişan", "Aim"), "[+]")
 
-    local camSec = aimTab:AddSection("Left", T("Kafa Aimbot (Sıfır Kayma • Sticky)", "Head Aimbot (Sticky Lock)"))
+    local camSec = aimTab:AddSection("Left", T("Kafa Aimbot (Yumuşak • Belli Etmez)", "Head Aimbot (Legit Smooth)"))
+    camSec:AddButton(T("Güvenli / Legit Ayar (Belli Etmez)", "Apply Safe Legit Preset"), function()
+        state.Aim.SilentAim = false
+        state.Aim.Wallbang = false
+        state.Aim.HeadHitboxExpander = false
+        state.Aim.CameraAimbot = true
+        state.Aim.SnapOnShoot = false
+        state.Aim.AlwaysLock = false
+        state.Aim.VisibleOnly = true
+        state.Aim.CameraFOV = 130
+        state.Aim.CameraSmoothing = 65
+        state.Player.NoClipEnabled = false
+        buildUI(T("Nişan", "Aim"))
+    end)
     camSec:AddToggle(T("Kamera Aimbot", "Camera Aimbot"), function() return state.Aim.CameraAimbot end, function(v) state.Aim.CameraAimbot = v end)
     camSec:AddToggle(T("Ateş Ederken Kafaya Kilitle (Sol Tık)", "Snap on Shoot (LMB)"), function() return state.Aim.SnapOnShoot end, function(v) state.Aim.SnapOnShoot = v end)
     camSec:AddToggle(T("Mobilde Sürekli Kilitle (Tuşsuz)", "Always Lock (Mobile)"), function() return state.Aim.AlwaysLock end, function(v) state.Aim.AlwaysLock = v end)
