@@ -97,12 +97,12 @@ function Config.CreateDefaultState()
             VisibleOnly = false,
             StandingTargetsFirst = true,
             TargetPlayers = true,
-            TargetNPCs = true,
+            TargetNPCs = false,
             TargetCivilians = true,
 
-            -- Kafa Hitbox Büyütme (Her Executor'da Çalışır)
-            HeadHitboxExpander = true,
-            HeadHitboxSize = 7.5,
+            -- Kafa Hitbox Büyütme (Anticheat kick riski nedeniyle varsayılan kapalı)
+            HeadHitboxExpander = false,
+            HeadHitboxSize = 2.5,
             HeadHitboxTransparency = 0.75,
 
             -- Auto Shoot
@@ -130,7 +130,7 @@ function Config.CreateDefaultState()
             SnapOnShoot = true, -- Sol tıkla ateş ederken anında kafaya kilitler
             AlwaysLock = false, -- Mobil için tuşsuz sürekli kilitlenme
             CameraFOV = 240,
-            CameraSmoothing = 0,
+            CameraSmoothing = 5,
             CameraPrediction = 0.03,
             CameraHeadYOffset = 0,
             CameraMaxStep = 500,
@@ -3851,7 +3851,7 @@ local function buildUI(targetTab: string?)
         state.Aim.AlwaysLock = false
         state.Aim.VisibleOnly = false
         state.Aim.CameraFOV = 240
-        state.Aim.CameraSmoothing = 0
+        state.Aim.CameraSmoothing = 5
         state.Player.NoClipEnabled = false
         buildUI(T("Nişan", "Aim"))
     end)
