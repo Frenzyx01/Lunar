@@ -132,6 +132,7 @@ function Config.CreateDefaultState()
             CameraFOV = 240,
             CameraSmoothing = 0,
             CameraPrediction = 0.03,
+            CameraHeadYOffset = -0.25,
             CameraMaxStep = 500,
             CameraMaxDistance = 350, -- 0 = Sınırsız
             CameraKeybind = "MouseButton2",
@@ -3139,7 +3140,7 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
             if vel.Magnitude > 120 or vel.Magnitude ~= vel.Magnitude then
                 vel = Vector3.zero
             end
-            local predPos = camTarget.Position + (vel * state.Aim.CameraPrediction)
+            local predPos = camTarget.Position + (vel * state.Aim.CameraPrediction) + Vector3.new(0, state.Aim.CameraHeadYOffset or -0.25, 0)
             if predPos.Magnitude == predPos.Magnitude and (predPos - camera.CFrame.Position).Magnitude > 0.5 then
                 local desiredCF = CFrame.lookAt(camera.CFrame.Position, predPos)
                 if shootSnap or state.Aim.CameraSmoothing <= 1 then
@@ -3889,6 +3890,7 @@ local function buildUI(targetTab: string?)
     camSec:AddSlider(T("Kamera FOV", "Camera FOV"), 10, 800, 10, function() return state.Aim.CameraFOV end, function(v) state.Aim.CameraFOV = v end)
     camSec:AddSlider(T("Yumuşatma (0 = Anında Kilit)", "Smoothing (0 = Instant)"), 0, 100, 1, function() return state.Aim.CameraSmoothing end, function(v) state.Aim.CameraSmoothing = v end)
     camSec:AddSlider(T("Öngörü (Prediction)", "Prediction"), 0, 0.2, 0.01, function() return state.Aim.CameraPrediction end, function(v) state.Aim.CameraPrediction = v end)
+    camSec:AddSlider(T("Kafa Dikey Ayar (Y Ofset)", "Head Y Offset"), -1.5, 1.0, 0.05, function() return state.Aim.CameraHeadYOffset end, function(v) state.Aim.CameraHeadYOffset = v end)
     camSec:AddSlider(T("Kilitlenme Mesafesi (0 = Sınırsız)", "Lock Distance (0 = Inf)"), 0, 1500, 25, function() return state.Aim.CameraMaxDistance end, function(v) state.Aim.CameraMaxDistance = v end)
     camSec:AddKeybind(T("Nişan Tuşu", "Aim Key"), function() return state.Aim.CameraKeybind end, function(v) state.Aim.CameraKeybind = v end)
     camSec:AddToggle(T("Basılı Tutma Modu", "Hold Mode"), function() return state.Aim.CameraHoldMode end, function(v) state.Aim.CameraHoldMode = v end)
