@@ -95,7 +95,7 @@ function Config.CreateDefaultState()
             ShowFOVCircle = true,
             TargetMarker = true,
             VisibleOnly = false,
-            StandingTargetsFirst = true,
+            StandingTargetsFirst = false,
             TargetPlayers = true,
             TargetNPCs = false,
             TargetCivilians = true,
@@ -131,7 +131,7 @@ function Config.CreateDefaultState()
             AlwaysLock = false, -- Mobil için tuşsuz sürekli kilitlenme
             CameraFOV = 240,
             CameraSmoothing = 5,
-            CameraPrediction = 0.03,
+            CameraPrediction = 0,
             CameraHeadYOffset = 0,
             CameraMaxStep = 500,
             CameraMaxDistance = 350, -- 0 = Sınırsız
@@ -533,7 +533,8 @@ function Resolver.ResolveAimPart(model: Model, preference: string, camera: Camer
     local chest = (model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso") or root) :: BasePart?
 
     if preference == "Head" then
-        return head
+        local exactHead = (model:FindFirstChild("Head") or model:FindFirstChild(Resolver.MEASURED.HeadHitboxName)) :: BasePart?
+        return exactHead
     elseif preference == "Chest" then
         return chest
     elseif preference == "Random" then
@@ -3110,13 +3111,20 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
 
         local camTarget: BasePart? = nil
         if lockedCamModel and lockedCamModel.Parent then
-            local hum = lockedCamModel:FindFirstChildOfClass("Humanoid")
+            local lp = Players:GetPlayerFromCharacter(lockedCamModel)
+            local validOwner = (lp and state.Aim.TargetPlayers and shouldTargetPlayer(lp, state, state.Aim.CameraTargetRoles))
+                or (not lp and state.Aim.TargetNPCs and not (state.Aim.FocusTargetOnly and (state.Aim.FocusTargetName or "") ~= ""))
+            local hum = validOwner and lockedCamModel:FindFirstChildOfClass("Humanoid")
             if hum and hum.Health > 0 and (not state.Aim.IgnoreDowned or not Resolver.IsDowned(lockedCamModel)) then
                 local head = Resolver.ResolveAimPart(lockedCamModel, "Head", camera)
                 if head then
                     local dist = (head.Position - camera.CFrame.Position).Magnitude
                     local inDist = (state.Aim.CameraMaxDistance <= 0) or (dist <= state.Aim.CameraMaxDistance)
-                    if inDist and (not state.Aim.VisibleOnly or isLineOfSightClear(camera.CFrame.Position, head, lockedCamModel)) then
+                    local sp, onScr = camera:WorldToViewportPoint(head.Position)
+                    local vp = camera.ViewportSize
+                    local fovDist = (Vector2.new(sp.X, sp.Y) - Vector2.new(vp.X * 0.5, vp.Y * 0.5)).Magnitude
+                    local inFov = onScr and sp.Z > 0 and (state.Aim.CameraFOV <= 0 or fovDist <= state.Aim.CameraFOV * 1.35)
+                    if inDist and inFov and (not state.Aim.VisibleOnly or isLineOfSightClear(camera.CFrame.Position, head, lockedCamModel)) then
                         camTarget = head
                     end
                 end
@@ -3138,13 +3146,19 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
         end
 
         if camTarget then
-            local predPos = camTarget.Position + (camTarget.AssemblyLinearVelocity * state.Aim.CameraPrediction) + Vector3.new(0, state.Aim.CameraHeadYOffset or 0, 0)
-            local desiredCF = CFrame.lookAt(camera.CFrame.Position, predPos)
-            if shootSnap or state.Aim.CameraSmoothing <= 1 then
-                camera.CFrame = desiredCF
-            else
-                local alpha = math.clamp(1 - (state.Aim.CameraSmoothing / 105), 0.18, 1)
-                camera.CFrame = camera.CFrame:Lerp(desiredCF, alpha)
+            local vel = camTarget.AssemblyLinearVelocity
+            if vel.Magnitude > 120 or vel.Magnitude ~= vel.Magnitude then
+                vel = Vector3.zero
+            end
+            local predPos = camTarget.Position + (vel * state.Aim.CameraPrediction) + Vector3.new(0, state.Aim.CameraHeadYOffset or 0, 0)
+            if predPos.Magnitude == predPos.Magnitude and (predPos - camera.CFrame.Position).Magnitude > 0.5 then
+                local desiredCF = CFrame.lookAt(camera.CFrame.Position, predPos)
+                if shootSnap or state.Aim.CameraSmoothing <= 1 then
+                    camera.CFrame = desiredCF
+                else
+                    local alpha = math.clamp(1 - (state.Aim.CameraSmoothing / 105), 0.18, 1)
+                    camera.CFrame = camera.CFrame:Lerp(desiredCF, alpha)
+                end
             end
         end
     end)
