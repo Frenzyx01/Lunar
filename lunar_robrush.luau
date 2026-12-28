@@ -140,11 +140,11 @@ function Config.CreateDefaultState()
             CameraTargetRoles = "All",
             IgnoreDowned = true,
 
-            -- Gun Mods
-            NoRecoil = true,
-            NoCameraShake = true,
-            NoSpread = true,
-            RapidFire = true,
+            -- Gun Mods (Anticheat getgc/silah tablosu kontrolüne takılmamak için varsayılan kapalı)
+            NoRecoil = false,
+            NoCameraShake = false,
+            NoSpread = false,
+            RapidFire = false,
             RapidFireMultiplier = 3,
             BulletSpeedBoost = false,
             BulletSpeedMultiplier = 2.5,
@@ -172,7 +172,7 @@ function Config.CreateDefaultState()
             ArrowRadius = 220,
             TeamRoleColors = true,
             TeamFilter = "All", -- "All", "Enemies", "Police", "Criminals", "Civilians"
-            Chams = true,
+            Chams = false,
             ChamsOutline = true,
             MaxDistance = 0, -- 0 = inf
 
@@ -3477,11 +3477,12 @@ function Visuals.Init(state: table, connections: { RBXScriptConnection })
         local localChar = LocalPlayer.Character
         if localChar then
             if vCfg.SelfChams then
-                if not selfHighlight or selfHighlight.Parent ~= localChar then
+                if not selfHighlight or selfHighlight.Adornee ~= localChar or not selfHighlight.Parent then
                     if selfHighlight then pcall(function() selfHighlight:Destroy() end) end
                     selfHighlight = Instance.new("Highlight")
                     selfHighlight.Name = "LunarSelfCham"
-                    selfHighlight.Parent = localChar
+                    selfHighlight.Adornee = localChar
+                    selfHighlight.Parent = Resolver.GetGuiParent()
                 end
                 selfHighlight.FillColor = vCfg.SelfChamsColor
                 selfHighlight.FillTransparency = vCfg.SelfChamsTransparency
@@ -3541,12 +3542,13 @@ function Visuals.Init(state: table, connections: { RBXScriptConnection })
 
                 -- Chams
                 if vCfg.Chams then
-                    if not esp.Highlight or esp.Highlight.Parent ~= char then
+                    if not esp.Highlight or esp.Highlight.Adornee ~= char or not esp.Highlight.Parent then
                         if esp.Highlight then pcall(function() esp.Highlight:Destroy() end) end
                         local hl = Instance.new("Highlight")
                         hl.Name = "LunarCham"
                         hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-                        hl.Parent = char
+                        hl.Adornee = char
+                        hl.Parent = Resolver.GetGuiParent()
                         esp.Highlight = hl
                     end
                     esp.Highlight.FillColor = vCfg.ChamsVisible
@@ -3846,6 +3848,11 @@ local function buildUI(targetTab: string?)
         state.Aim.SilentAim = false
         state.Aim.Wallbang = false
         state.Aim.HeadHitboxExpander = false
+        state.Aim.NoRecoil = false
+        state.Aim.NoSpread = false
+        state.Aim.NoCameraShake = false
+        state.Aim.RapidFire = false
+        state.Visuals.Chams = false
         state.Aim.CameraAimbot = true
         state.Aim.SnapOnShoot = true
         state.Aim.AlwaysLock = false
