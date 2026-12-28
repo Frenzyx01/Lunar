@@ -622,9 +622,34 @@ function Resolver.GetEquippedWeaponName(model: Model?): string?
     if tool then
         return tool.Name
     end
-    local eqAttr = model:GetAttribute("EquippedWeapon") or model:GetAttribute("Weapon")
-    if type(eqAttr) == "string" and eqAttr ~= "" then
-        return eqAttr
+    local attrKeys = { "EquippedWeapon", "Weapon", "CurrentWeapon", "Equipped", "Gun" }
+    for _, k in ipairs(attrKeys) do
+        local v = model:GetAttribute(k)
+        if type(v) == "string" and v ~= "" then
+            return v
+        end
+    end
+    local player = Players:GetPlayerFromCharacter(model)
+    if player then
+        for _, k in ipairs(attrKeys) do
+            local v = player:GetAttribute(k)
+            if type(v) == "string" and v ~= "" then
+                return v
+            end
+        end
+    end
+    for _, k in ipairs(attrKeys) do
+        local sv = model:FindFirstChild(k)
+        if sv and sv:IsA("StringValue") and sv.Value ~= "" then
+            return sv.Value
+        end
+    end
+    for _, ch in ipairs(model:GetChildren()) do
+        if ch:IsA("Model") then
+            if ch:FindFirstChild("Muzzle", true) or ch:FindFirstChild("Barrel", true) or ch:FindFirstChild("FirePoint", true) or ch:FindFirstChild("Magazine", true) or ch:FindFirstChild("Sight", true) then
+                return ch.Name
+            end
+        end
     end
     return nil
 end
@@ -3670,8 +3695,19 @@ function Visuals.Init(state: table, connections: { RBXScriptConnection })
                     esp.RoleTag.Position = Vector2.new(rootScreen.X, topOffset)
                     esp.RoleTag.Color = roleColor
                     esp.RoleTag.Visible = true
+                    topOffset = topOffset - 14
                 else
                     esp.RoleTag.Visible = false
+                end
+
+                local wepName = Resolver.GetEquippedWeaponName(char)
+                if (vCfg.WeaponIcon or vCfg.WeaponName) and wepName then
+                    esp.Weapon.Text = vCfg.WeaponIcon and ("[" .. wepName .. "]") or wepName
+                    esp.Weapon.Position = Vector2.new(rootScreen.X, topOffset)
+                    esp.Weapon.Color = Color3.fromRGB(250, 204, 21)
+                    esp.Weapon.Visible = true
+                else
+                    esp.Weapon.Visible = false
                 end
 
                 local botOffset = boxY + boxH + 2
@@ -3683,16 +3719,6 @@ function Visuals.Init(state: table, connections: { RBXScriptConnection })
                     botOffset = botOffset + 13
                 else
                     esp.Distance.Visible = false
-                end
-
-                local wepName = Resolver.GetEquippedWeaponName(char)
-                if (vCfg.WeaponIcon or vCfg.WeaponName) and wepName then
-                    esp.Weapon.Text = vCfg.WeaponIcon and ("[" .. wepName .. "]") or wepName
-                    esp.Weapon.Position = Vector2.new(rootScreen.X, botOffset)
-                    esp.Weapon.Color = Color3.fromRGB(245, 245, 255)
-                    esp.Weapon.Visible = true
-                else
-                    esp.Weapon.Visible = false
                 end
 
                 -- Head Dot
