@@ -130,7 +130,7 @@ function Config.CreateDefaultState()
             SnapOnShoot = true, -- Sol tıkla ateş ederken anında kafaya kilitler
             AlwaysLock = false, -- Mobil için tuşsuz sürekli kilitlenme
             CameraFOV = 240,
-            CameraSmoothing = 5,
+            CameraSmoothing = 35,
             CameraPrediction = 0,
             CameraHeadYOffset = 0,
             CameraMaxStep = 500,
@@ -1020,13 +1020,18 @@ function UI.CreateWindow(state: table, connections: { RBXScriptConnection }, onU
     local currentFont = FONT_MAP[state.Settings.FontFace] or Enum.Font.GothamSemibold
 
     local guiParent = Resolver.GetGuiParent()
-    local existing = guiParent:FindFirstChild("LunarRobRushGUI")
+    local envTbl = (type(getgenv) == "function" and getgenv()) or _G
+    local guiName = (type(envTbl) == "table" and envTbl.__LunarGuiName) or ("CoreOverlay_" .. tostring(math.random(100000, 999999)))
+    if type(envTbl) == "table" then
+        envTbl.__LunarGuiName = guiName
+    end
+    local existing = guiParent:FindFirstChild(guiName) or guiParent:FindFirstChild("LunarRobRushGUI")
     if existing then
         existing:Destroy()
     end
 
     local screenGui = Instance.new("ScreenGui")
-    screenGui.Name = "LunarRobRushGUI"
+    screenGui.Name = guiName
     screenGui.ResetOnSpawn = false
     screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
     screenGui.IgnoreGuiInset = true
@@ -3153,12 +3158,16 @@ function Combat.Init(state: table, connections: { RBXScriptConnection })
             local predPos = camTarget.Position + (vel * state.Aim.CameraPrediction) + Vector3.new(0, state.Aim.CameraHeadYOffset or 0, 0)
             if predPos.Magnitude == predPos.Magnitude and (predPos - camera.CFrame.Position).Magnitude > 0.5 then
                 local desiredCF = CFrame.lookAt(camera.CFrame.Position, predPos)
-                if shootSnap or state.Aim.CameraSmoothing <= 1 then
-                    camera.CFrame = desiredCF
-                else
-                    local alpha = math.clamp(1 - (state.Aim.CameraSmoothing / 105), 0.18, 1)
-                    camera.CFrame = camera.CFrame:Lerp(desiredCF, alpha)
+                local curLook = camera.CFrame.LookVector
+                local desLook = desiredCF.LookVector
+                local dot = math.clamp(curLook:Dot(desLook), -1, 1)
+                local angle = math.acos(dot)
+                local alpha = math.clamp(1 - (state.Aim.CameraSmoothing / 105), 0.08, 0.48)
+                local maxStepRad = math.rad(8)
+                if angle > maxStepRad and angle > 0.001 then
+                    alpha = math.min(alpha, maxStepRad / angle)
                 end
+                camera.CFrame = camera.CFrame:Lerp(desiredCF, alpha)
             end
         end
     end)
@@ -3854,7 +3863,8 @@ local function unloadAll()
     end
     table.clear(connections)
     local guiParent = Resolver.GetGuiParent()
-    local g = guiParent:FindFirstChild("LunarRobRushGUI")
+    local guiName = (type(scriptEnv) == "table" and scriptEnv.__LunarGuiName) or "LunarRobRushGUI"
+    local g = guiParent:FindFirstChild(guiName) or guiParent:FindFirstChild("LunarRobRushGUI")
     if g then
         g:Destroy()
     end
@@ -3867,7 +3877,8 @@ end
 local function buildUI(targetTab: string?)
     clearUIConnections()
     local guiParent = Resolver.GetGuiParent()
-    local existing = guiParent:FindFirstChild("LunarRobRushGUI")
+    local guiName = (type(scriptEnv) == "table" and scriptEnv.__LunarGuiName) or "LunarRobRushGUI"
+    local existing = guiParent:FindFirstChild(guiName) or guiParent:FindFirstChild("LunarRobRushGUI")
     if existing then
         existing:Destroy()
     end
@@ -3898,7 +3909,7 @@ local function buildUI(targetTab: string?)
         state.Aim.AlwaysLock = false
         state.Aim.VisibleOnly = false
         state.Aim.CameraFOV = 240
-        state.Aim.CameraSmoothing = 5
+        state.Aim.CameraSmoothing = 35
         state.Player.NoClipEnabled = false
         buildUI(T("Nişan", "Aim"))
     end)
